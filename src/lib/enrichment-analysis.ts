@@ -149,7 +149,11 @@ export interface AgeReferenceTitle {
 export const AGE_REFERENCE_SCREEN: AgeReferenceTitle[] = [
   { title: "Peppa Pig", kind: "serie animee", age: 3, metrics: [1, 0, 0, 0] },
   { title: "Les Aventures de Winnie l'ourson", kind: "film d'animation", age: 3, metrics: [1, 0, 0, 0] },
+  { title: "Masha et Michka", kind: "serie animee", age: 3, metrics: [1, 0, 0, 0] },
   { title: "Bluey", kind: "serie animee", age: 4, metrics: [1, 0, 0, 0] },
+  { title: "Le Gruffalo", kind: "film d'animation", age: 4, official: "TP", metrics: [1, 0, 0, 0] },
+  { title: "Les Aventures de Tigrou", kind: "film d'animation", age: 4, metrics: [1, 0, 0, 0] },
+  { title: "Spidey et ses amis extraordinaires", kind: "serie animee", age: 5, metrics: [2, 0, 0, 0], note: "super-heros pour la maternelle" },
   { title: "Toy Story", kind: "film d'animation", age: 6, metrics: [1, 0, 0, 0] },
   { title: "Le Roi lion", kind: "film d'animation", age: 6, metrics: [2, 0, 0, 0] },
   { title: "Phinéas et Ferb", kind: "serie animee", age: 6, metrics: [1, 0, 0, 0] },
@@ -171,15 +175,23 @@ export const AGE_REFERENCE_SCREEN: AgeReferenceTitle[] = [
   { title: "Malcolm", kind: "serie", age: 10, metrics: [1, 0, 2, 1] },
   { title: "La Guerre des étoiles", kind: "film", age: 12, official: "TP", metrics: [2, 0, 1, 0] },
   { title: "Avengers : Endgame", kind: "film", age: 12, official: "TP", metrics: [3, 0, 1, 0] },
+  { title: "Le Hobbit : Un voyage inattendu", kind: "film", age: 12, official: "-12", metrics: [3, 0, 1, 0], note: "batailles fantastiques sans sang" },
+  { title: "Pirates des Caraïbes : La Malédiction du Black Pearl", kind: "film", age: 12, official: "-12", metrics: [3, 1, 2, 1] },
+  { title: "Les Aventuriers de l'arche perdue", kind: "film", age: 12, official: "-12", metrics: [3, 0, 2, 1] },
   { title: "Forrest Gump", kind: "film", age: 12, official: "TP", metrics: [2, 1, 1, 2], note: "themes adultes" },
   { title: "Naruto", kind: "anime", age: 12, official: "-16", metrics: [3, 0, 1, 0] },
   { title: "Friends", kind: "serie", age: 12, metrics: [1, 1, 2, 1] },
   { title: "American Dad!", kind: "serie animee", age: 12, official: "-10", metrics: [2, 2, 3, 1] },
   { title: "Loki", kind: "serie", age: 12, metrics: [3, 1, 2, 1] },
+  { title: "Merlin", kind: "serie", age: 12, official: "-16", metrics: [3, 1, 1, 0], note: "combats d'epee, magie" },
   { title: "Imitation game", kind: "film", age: 13, official: "TP", metrics: [2, 1, 1, 1], note: "drame historique, themes adultes" },
   { title: "Mercredi", kind: "serie", age: 13, metrics: [3, 1, 2, 1] },
   { title: "Jurassic Park", kind: "film", age: 14, official: "TP", metrics: [4, 0, 1, 0] },
   { title: "The Dark Knight : Le Chevalier noir", kind: "film", age: 14, official: "-12", metrics: [4, 1, 3, 1] },
+  { title: "Braveheart", kind: "film", age: 14, official: "-12", metrics: [4, 1, 3, 1], note: "batailles historiques sanglantes" },
+  { title: "Troie", kind: "film", age: 14, official: "-12", metrics: [4, 2, 2, 1], note: "epopee, nudite breve" },
+  { title: "Il faut sauver le soldat Ryan", kind: "film", age: 14, official: "TP", metrics: [5, 0, 3, 1], note: "guerre realiste tres dure" },
+  { title: "The Last Kingdom", kind: "serie", age: 14, official: "-10", metrics: [4, 1, 3, 1], note: "serie historique, batailles" },
   { title: "Supernatural", kind: "serie", age: 14, official: "-12", metrics: [4, 1, 3, 1] },
   { title: "Vampire Diaries", kind: "serie", age: 14, metrics: [3, 2, 2, 1] },
   { title: "Arcane", kind: "serie animee", age: 14, official: "-16", metrics: [4, 1, 2, 1] },
@@ -192,6 +204,7 @@ export const AGE_REFERENCE_SCREEN: AgeReferenceTitle[] = [
   { title: "The Walking Dead", kind: "serie", age: 16, metrics: [5, 1, 4, 2] },
   { title: "The Last of Us", kind: "serie", age: 16, official: "-18", metrics: [5, 2, 4, 2] },
   { title: "The Witcher", kind: "serie", age: 16, metrics: [4, 3, 4, 2] },
+  { title: "Spartacus", kind: "serie", age: 16, official: "-16", metrics: [5, 4, 4, 1], note: "gore et sexe montres" },
   { title: "Euphoria", kind: "serie", age: 16, metrics: [2, 4, 4, 5] },
   { title: "Love, Death & Robots", kind: "serie animee", age: 18, metrics: [5, 3, 4, 1], note: "sexualite et gore explicites" },
 ]
@@ -211,9 +224,10 @@ export const AGE_REFERENCE_GAMES: AgeReferenceTitle[] = [
 /**
  * Titles of the calibration test sets (set A = the model-comparison run of
  * 27 Nov 2026, used for tuning; set B = held out, used for the two allowed
- * follow-up iterations; set C = fresh, measured once on the frozen prompt).
+ * follow-up iterations; set C = fresh, measured once on the frozen prompt;
+ * set D = round 2, fresh, measured once).
  * A reference title equal to one of them would leak the answer into the
- * prompt — test-enforced. A future calibration round needs a fresh set D.
+ * prompt — test-enforced. A future calibration round needs a fresh set E.
  */
 export const CALIBRATION_HELD_OUT_TITLES = [
   // Set A
@@ -234,6 +248,13 @@ export const CALIBRATION_HELD_OUT_TITLES = [
   "Ben 10", "Souvenirs de Gravity Falls", "Hunter x Hunter", "The Big Bang Theory", "Vikings",
   "Tokyo Ghoul", "Riverdale", "Mario Party Superstars", "Splatoon 3", "Ori and the Blind Forest",
   "Super Smash Bros. Ultimate", "Apex Legends", "God of War",
+  // Set D (round 2, weighted toward live-action violence and preschool)
+  "La Reine des Neiges : Une fête givrée", "Ratatouille", "Le Masque de Zorro",
+  "Harry Potter et la Coupe de feu", "La Momie", "Kingdom of Heaven", "Le Dernier Samouraï",
+  "Dunkerque", "Dora L'exploratrice", "Shaun le mouton", "Courage, le chien froussard",
+  "Moi, quand je me réincarne en Slime", "Modern Family", "Bleach",
+  "Le Seigneur des anneaux : Les Anneaux de pouvoir", "Outlander", "Pokémon Sword",
+  "Overcooked! 2", "Genshin Impact", "Valorant",
 ]
 
 function referenceLine(ref: AgeReferenceTitle): string {
@@ -276,14 +297,18 @@ CLASSIFICATION OFFICIELLE (films et series):
 
   return `AGE CONSEILLE — ECHELLE MAISON (essentiel):
 L'age conseille est l'age a partir duquel nous recommandons le titre a la plupart des enfants. Il tient compte du contenu sensible (violence, peur, sexualite, langage, substances) ET de la maturite des themes ; ce n'est ni l'age du public vise, ni un age d'habilete.
-Valeurs a utiliser de preference : 3, 4, 6, 7, 8, 10, 12, 13, 14, 15, 16 ; 18 seulement dans les cas decrits.
-- 3-4 : tout-petits. Aucune menace, ton doux.
+Valeurs a utiliser de preference : 3, 4, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16 ; 18 seulement dans les cas decrits.
+- 3-5 : tout-petits (maternelle). Aucune menace reelle, ton doux. Les films et series derives d'un programme pour la maternelle restent a 4-5 meme avec un peu d'action, un mechant ou une poursuite.
 - 6 : dessins animes et comedies pour enfants, y compris les combats de creatures ou de robots sans blessure. Peril leger, slapstick, mechants caricaturaux ; un moment triste ou des monstres un peu effrayants mais gentils au fond sont possibles (la mort d'un parent dans Le Roi lion ne le fait pas sortir de 6). C'est l'age le plus courant du catalogue pour un programme pour enfants.
 - 7-8 : la meme chose avec davantage d'action ou de tension : super-heros et heroines magiques pour enfants (combats reguliers sans blessure), classiques familiaux, animes ou en prise de vue reelle, avec une peur ou une emotion plus marquee et plus longue (deuil montre, sequences sombres, magie inquietante).
 - 10 : aventure, action cartoon ou fantastique sans sang, anime d'aventure ou de combat grand public au ton leger (combats spectaculaires, peu de morts), sitcom familiale ou dessin anime satirique un peu insolent.
 - 12 : blockbusters d'action et super-heros (violence frequente mais peu graphique), anime de combat au ton plus sombre (morts, deuil, mechants cruels), themes adultes traites sans crudite, sitcom adulte ou dessin anime pour adultes avec allusions sexuelles regulieres.
 - 13 : themes adultes difficiles traites frontalement (manipulation, persecution, guerre) ou intrigue psychologique troublante, sans contenu cru. Une science-fiction ou une aventure simplement complexe reste a 12.
 - 14 : violence realiste ou sanglante par moments, peur et tension soutenues, series ados ou fantastiques avec relations amoureuses, humour adulte cru.
+VIOLENCE DE GUERRE, HISTORIQUE OU D'EPOPEE (films et series en prise de vue reelle) — regle maison :
+- Batailles d'aventure ou de fantasy, nombreuses morts mais sans sang montre ni blessure detaillee = 12 (Le Hobbit : Un voyage inattendu, Pirates des Caraïbes).
+- Batailles realistes et sanglantes, guerre, combats de gladiateurs ou de vikings, meme tres durs (violence 4 ou 5) = 14 (Braveheart, Il faut sauver le soldat Ryan, The Last Kingdom).
+- 15-16 seulement si s'y ajoutent des scenes de sexe montrees, un langage tres cru et constant, la drogue, ou une violence sadique et complaisante (torture prolongee, gore pour le plaisir) (Spartacus 16). Une breve nudite non sexuelle ou une scene d'amour suggeree (S2) ne fait pas passer un drame ou une epopee de 12-14 a 16.
 - 15-16 : contenu adulte (violence graphique, scenes de sexe, drogue, langage tres cru). 16 est l'age normal d'un film ou d'une serie pour adultes, meme tres violent : la plupart des titres -16 et -18 du catalogue sont a 16.
 - 18 : exceptionnel pour un film ou une serie (sexualite explicite, sadisme ou gore continus). Pour un jeu : PEGI 18.
 

@@ -51,10 +51,31 @@ how well it fits each child in the family.
   Mars (10 → 12), **not met on C**: terra still puts live-action epics / historical violence one
   band higher (Titanic and La Communauté de l'anneau 12 → 14, Gladiator and Vikings 14 → 16) and
   La Pat' Patrouille : Le Film at 6 (stored 4). gpt-5-mini behaviour is not degraded.
-- **Not ready to switch on ages alone.** Next round (Agentic Master / Librarian): anchors for the
-  live-action 12 / 14 / 16 boundary and the preschool band, measured on a FRESH set D (A, B, C are
-  burnt: `CALIBRATION_HELD_OUT_TITLES`). terra has no temperature control here, so single runs
-  move ±1 on borderline titles (Les Simpson, One Piece, Inception went 10/12, 10/12, 12/13).
+- terra has no temperature control here, so single runs move ±1 on borderline titles (Les
+  Simpson, One Piece, Inception went 10/12, 10/12, 12/13).
+- **Round 2 (approved by Xavier, 28 Nov):** added preschool references (Masha et Michka, Le
+  Gruffalo, Les Aventures de Tigrou, Spidey et ses amis extraordinaires), live-action 12 references
+  (Le Hobbit : Un voyage inattendu, Pirates des Caraïbes 1, Les Aventuriers de l'arche perdue,
+  Merlin), 14 (Braveheart, Troie, Il faut sauver le soldat Ryan, The Last Kingdom), 16 (Spartacus)
+  and a « violence de guerre, historique ou d'épopée » rule (adventure battles without blood = 12,
+  realistic bloody war / history even at violence 5 = 14, 16 only with sex, crude language, drugs or
+  sadism). 1 iteration on A/B (terra A 18/20, B 18/20), then fresh set D measured once:
+
+  | Set (20 titles) | Model | Identical | ±1 | ±2+ | Mean drift V / S / L / Sub |
+  |---|---|---|---|---|---|
+  | C (re-run) | terra | 12 | 4 | 4 | +0.20 / +0.30 / −0.10 / +0.05 |
+  | D (fresh) | gpt-5-mini | 16 | 1 | 3 | +0.00 / +0.00 / +0.00 / +0.05 |
+  | D (fresh) | terra | 14 | 0 | 6 | +0.35 / +0.35 / +0.10 / +0.40 |
+
+  Target (terra within 1 of gpt-5-mini on D, ≤ 2 at ±2+) **not met**. What worked: war /
+  historical 14s (Gladiator, Kingdom of Heaven, Le Dernier Samouraï, Dunkerque all exact) and
+  preschool (terra exact on all three D preschool titles; gpt-5-mini put 2 of them at 6). What did
+  not: terra scores sword fights / adventure battles without blood at violence 4 instead of 3
+  (Le Masque de Zorro, La Momie, Les Anneaux de pouvoir, La Communauté de l'anneau), so the
+  live-action floor and its own band rule give 14 instead of 12. New regressions to fix: Overcooked! 2
+  at 3 (stored 7: the round-1 « PEGI 3 family game stays at PEGI » rule is too broad for
+  co-op / party games), Riverdale at 14 (stored 16, more permissive). Sets A–D are burnt; a next
+  round needs set E and should target the violence 3 / 4 boundary for live action, not the bands.
 
 ## Open work (2026-11-07)
 - Released: #107 (TP verdict on the classic fiche, Parents / Enfants bubbles, « TP » on similar
