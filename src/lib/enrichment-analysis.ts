@@ -178,6 +178,7 @@ export const AGE_REFERENCE_SCREEN: AgeReferenceTitle[] = [
   { title: "Le Hobbit : Un voyage inattendu", kind: "film", age: 12, official: "-12", metrics: [3, 0, 1, 0], note: "batailles fantastiques sans sang" },
   { title: "Pirates des Caraïbes : La Malédiction du Black Pearl", kind: "film", age: 12, official: "-12", metrics: [3, 1, 2, 1] },
   { title: "Les Aventuriers de l'arche perdue", kind: "film", age: 12, official: "-12", metrics: [3, 0, 2, 1] },
+  { title: "Star Wars : Le Réveil de la Force", kind: "film", age: 12, official: "-12", metrics: [3, 0, 1, 0] },
   { title: "Forrest Gump", kind: "film", age: 12, official: "TP", metrics: [2, 1, 1, 2], note: "themes adultes" },
   { title: "Naruto", kind: "anime", age: 12, official: "-16", metrics: [3, 0, 1, 0] },
   { title: "Friends", kind: "serie", age: 12, metrics: [1, 1, 2, 1] },
@@ -188,6 +189,8 @@ export const AGE_REFERENCE_SCREEN: AgeReferenceTitle[] = [
   { title: "Mercredi", kind: "serie", age: 13, metrics: [3, 1, 2, 1] },
   { title: "Jurassic Park", kind: "film", age: 14, official: "TP", metrics: [4, 0, 1, 0] },
   { title: "The Dark Knight : Le Chevalier noir", kind: "film", age: 14, official: "-12", metrics: [4, 1, 3, 1] },
+  { title: "Indiana Jones et le Temple maudit", kind: "film", age: 14, official: "-12", metrics: [4, 1, 2, 1], note: "scene de cruaute" },
+  { title: "Le Hobbit : La Bataille des cinq armées", kind: "film", age: 14, official: "-12", metrics: [4, 0, 2, 0], note: "batailles plus sanglantes" },
   { title: "Braveheart", kind: "film", age: 14, official: "-12", metrics: [4, 1, 3, 1], note: "batailles historiques sanglantes" },
   { title: "Troie", kind: "film", age: 14, official: "-12", metrics: [4, 2, 2, 1], note: "epopee, nudite breve" },
   { title: "Il faut sauver le soldat Ryan", kind: "film", age: 14, official: "TP", metrics: [5, 0, 3, 1], note: "guerre realiste tres dure" },
@@ -200,6 +203,7 @@ export const AGE_REFERENCE_SCREEN: AgeReferenceTitle[] = [
   { title: "Dexter", kind: "serie", age: 15, official: "-12", metrics: [5, 2, 3, 2] },
   { title: "Logan", kind: "film", age: 16, metrics: [4, 1, 3, 1] },
   { title: "Pulp Fiction", kind: "film", age: 16, metrics: [4, 2, 5, 4] },
+  { title: "Kill Bill : Volume 1", kind: "film", age: 16, metrics: [5, 1, 4, 1], note: "gore" },
   { title: "Breaking Bad", kind: "serie", age: 16, metrics: [4, 1, 4, 5] },
   { title: "The Walking Dead", kind: "serie", age: 16, metrics: [5, 1, 4, 2] },
   { title: "The Last of Us", kind: "serie", age: 16, official: "-18", metrics: [5, 2, 4, 2] },
@@ -284,16 +288,24 @@ export function buildAgeCalibrationBlock(type: string): string {
   const typeRules = isGame
     ? `JEUX VIDEO:
 - Le PEGI est un MINIMUM legal (applique automatiquement apres toi). Pour un jeu PEGI 12, 16 ou 18, l'age conseille est en general exactement le PEGI.
-- Un jeu PEGI 3 ou 7 pense pour jouer en famille (course, plateforme, simulation douce) reste au niveau du PEGI, meme s'il a un mode en ligne optionnel : la difficulte, l'adresse ou la lecture necessaires ne relevent PAS l'age (c'est un age de contenu, pas d'habilete).
-- Monte au-dessus du PEGI seulement pour une raison precise : ambiance angoissante ou themes lourds (+1 a 3 ans), ou une experience centree sur le jeu en ligne avec des inconnus, qui place un PEGI 3 ou 7 a 7-8 (Rocket League, Among Us).
+- Pour un PEGI 3 ou 7, le PEGI est un plancher, jamais la cible : le niveau maison depend du type de jeu, et tu ne descends jamais sous ce niveau parce que le PEGI est bas.
+  - 3 : jeu familial doux pense pour les petits et le canape (simulation tranquille, karting ou party game de plateau familial, plateforme tres simple) (Animal Crossing).
+  - 6-8 : cooperation chronometree ou chaotique, party game ou sport en ligne, competition avec des inconnus, plateforme ou aventure avec combats (Rocket League 7, Super Mario Odyssey 7, Among Us 8).
+  - Au-dessus : ambiance angoissante, themes lourds ou exigence emotionnelle (+1 a 3 ans).
 - Jeu en ligne, chat et achats integres : dis-le dans whatParentsNeedToKnow et sur l'axe achats integres ; ils ne justifient pas a eux seuls un age plus eleve.`
     : `SERIES:
-- Juge la serie dans son ensemble, au niveau HABITUEL des episodes, telle qu'on la suit depuis le debut — pas sur la scene la plus extreme d'une saison tardive. Si l'intensite monte au fil des saisons, dis-le dans whatParentsNeedToKnow au lieu de monter l'age.
+- Juge la serie dans son ensemble, au niveau HABITUEL des episodes, telle qu'on la suit depuis le debut — pas sur la scene la plus extreme d'une saison tardive. Si l'intensite monte au fil des saisons, dis-le dans whatParentsNeedToKnow au lieu de monter l'age. Niveau habituel ne veut pas dire le plus doux : ce qui revient dans la plupart des saisons (sexe, drogue, violence) EST le niveau habituel.
 - Meme regle pour les scores 0-5 : note l'intensite typique, pas un pic isole.
 
 CLASSIFICATION OFFICIELLE (films et series):
 - Ni plancher ni plafond. Nous sommes souvent AU-DESSUS d'un "TP" indulgent (Forrest Gump, TP -> 12) et parfois EN DESSOUS d'une -16 sur un anime de combat (Naruto -> 12) ou d'une -18 sur une serie adulte (The Last of Us -> 16).
-- Quand elle est coherente avec ce que tu sais du titre (ex. -10 sur un anime d'aventure, -12 sur une serie d'action), c'est un bon point d'ancrage : ne t'en ecarte que pour une raison precise.`
+- Quand elle est coherente avec ce que tu sais du titre (ex. -10 sur un anime d'aventure, -12 sur une serie d'action), c'est un bon point d'ancrage : ne t'en ecarte que pour une raison precise.
+
+VIOLENCE DE GUERRE, HISTORIQUE OU D'EPOPEE (films et series en prise de vue reelle) — regle maison :
+- Duels a l'epee, fusillades et batailles d'aventure ou de fantasy, nombreuses morts mais sans sang visible ni blessure detaillee = violence 3, age 12 (Le Hobbit : Un voyage inattendu, Pirates des Caraïbes, Les Aventuriers de l'arche perdue).
+- Batailles realistes et sanglantes, guerre, combats de gladiateurs ou de vikings, meme tres durs (violence 4 ou 5) = 14 (Braveheart, Il faut sauver le soldat Ryan, The Last Kingdom).
+- 15-16 si s'y ajoutent des scenes de sexe montrees, un langage tres cru et constant, la drogue, ou une violence sadique et complaisante (torture prolongee, gore pour le plaisir) (Spartacus 16).
+- Seule exception vers le bas, et pour un film uniquement : une scene ISOLEE de nudite non sexuelle ou d'amour suggere ne fait pas passer une epopee de 12-14 a 16. Une serie dont les episodes reviennent regulierement au sexe, a la drogue ou a l'alcool (ados compris) reste a 16 (Euphoria).`
 
   return `AGE CONSEILLE — ECHELLE MAISON (essentiel):
 L'age conseille est l'age a partir duquel nous recommandons le titre a la plupart des enfants. Il tient compte du contenu sensible (violence, peur, sexualite, langage, substances) ET de la maturite des themes ; ce n'est ni l'age du public vise, ni un age d'habilete.
@@ -305,10 +317,6 @@ Valeurs a utiliser de preference : 3, 4, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16 ; 18
 - 12 : blockbusters d'action et super-heros (violence frequente mais peu graphique), anime de combat au ton plus sombre (morts, deuil, mechants cruels), themes adultes traites sans crudite, sitcom adulte ou dessin anime pour adultes avec allusions sexuelles regulieres.
 - 13 : themes adultes difficiles traites frontalement (manipulation, persecution, guerre) ou intrigue psychologique troublante, sans contenu cru. Une science-fiction ou une aventure simplement complexe reste a 12.
 - 14 : violence realiste ou sanglante par moments, peur et tension soutenues, series ados ou fantastiques avec relations amoureuses, humour adulte cru.
-VIOLENCE DE GUERRE, HISTORIQUE OU D'EPOPEE (films et series en prise de vue reelle) — regle maison :
-- Batailles d'aventure ou de fantasy, nombreuses morts mais sans sang montre ni blessure detaillee = 12 (Le Hobbit : Un voyage inattendu, Pirates des Caraïbes).
-- Batailles realistes et sanglantes, guerre, combats de gladiateurs ou de vikings, meme tres durs (violence 4 ou 5) = 14 (Braveheart, Il faut sauver le soldat Ryan, The Last Kingdom).
-- 15-16 seulement si s'y ajoutent des scenes de sexe montrees, un langage tres cru et constant, la drogue, ou une violence sadique et complaisante (torture prolongee, gore pour le plaisir) (Spartacus 16). Une breve nudite non sexuelle ou une scene d'amour suggeree (S2) ne fait pas passer un drame ou une epopee de 12-14 a 16.
 - 15-16 : contenu adulte (violence graphique, scenes de sexe, drogue, langage tres cru). 16 est l'age normal d'un film ou d'une serie pour adultes, meme tres violent : la plupart des titres -16 et -18 du catalogue sont a 16.
 - 18 : exceptionnel pour un film ou une serie (sexualite explicite, sadisme ou gore continus). Pour un jeu : PEGI 18.
 
@@ -321,7 +329,7 @@ COHERENCE AGE <-> METRIQUES:
 - Un titre que tu juges adapte des 6-8 ans ne doit PAS porter de score > 2 ("Leger") en violence/sexe/langage/substances, sauf scene precise qui le justifie vraiment.
 - Un score de 3 sur un axe va avec 10 ans en animation et 12 en prise de vue reelle ; un 4 avec 12 en animation et 14 en prise de vue reelle. Un moment isole ne fait pas monter l'age au-dessus des titres comparables.
 - Compare tes scores a ceux des reperes : un titre comparable doit avoir des scores comparables, pas un cran au-dessus. Note l'intensite TYPIQUE du titre (film, serie ou jeu) : une scene isolee compte pour un cran au plus, jamais pour deux.
-- Violence (le catalogue note cet axe avec retenue) : peril, chutes, bagarres sans blessure = 1 ; poursuites, combats ou tirs sans blessure visible, une mort non montree = 2 (Le Roi lion, La Guerre des étoiles) ; combats frequents au coeur du recit, morts a l'ecran sans sang = 3 (Avengers : Endgame, Naruto) ; sang, blessures ou brutalite realiste montres = 4 (Jurassic Park, The Dark Knight) ; 5 = gore ou brutalite extreme repetee (The Walking Dead, Dexter). Une blessure accidentelle ou un soin medical (survie, operation) n'est pas de la violence entre personnes : il ne depasse pas 2.
+- Violence (le catalogue note cet axe avec retenue) : peril, chutes, bagarres sans blessure = 1 ; poursuites, combats ou tirs sans blessure visible, une mort non montree = 2 (Le Roi lion, La Guerre des étoiles) ; combats frequents au coeur du recit, duels a l'epee, fusillades et batailles d'aventure ou de fantasy, morts a l'ecran SANS sang visible ni blessure detaillee = 3 (Avengers : Endgame, Naruto, Pirates des Caraïbes, Les Aventuriers de l'arche perdue, Star Wars : Le Réveil de la Force) ; sang visible, blessures montrees, brutalite realiste ou prolongee, scene de cruaute = 4 (Jurassic Park, The Dark Knight, Indiana Jones et le Temple maudit, Le Hobbit : La Bataille des cinq armées) ; 5 = gore, mutilations ou brutalite extreme repetee (The Walking Dead, Il faut sauver le soldat Ryan, Kill Bill : Volume 1). Une meme saga passe de 3 a 4 quand le sang et la cruaute deviennent visibles (Le Hobbit : Un voyage inattendu 3 -> La Bataille des cinq armées 4) : un film d'aventure ou de fantasy sans sang visible reste a 3. Une blessure accidentelle ou un soin medical (survie, operation) n'est pas de la violence entre personnes : il ne depasse pas 2.
 - Langage : quelques gros mots isoles, meme un juron fort de temps en temps = 2 ; insultes regulieres = 3 (The Dark Knight) ; langage grossier frequent = 4 (Breaking Bad, Joker) ; 5 = cru en permanence (Pulp Fiction).
 - Sexe/sensualite (axe sobre dans le catalogue) : aucun contenu ou romance tres chaste = 0 ; baisers, flirt, tenues suggestives, allusions verbales, un seducteur, une nuit sous-entendue hors champ = 1 (Friends) ; allusions appuyees et repetees, fanservice marque, scenes de lit suggerees sans nudite = 2 (Fairy Tail, Vampire Diaries) ; scenes de sexe montrees ou nudite = 3-4 (The Witcher, Euphoria) ; 5 = explicite.
 - Substances : alcool ou tabac en passant, ou un personnage secondaire porte sur la bouteille traite avec humour = 1 ; alcoolisme ou drogue montres comme un probleme d'un personnage principal = 2 (Forrest Gump) ; 3+ seulement si drogue ou abus sont un ressort recurrent du recit (Breaking Bad, Euphoria 5).

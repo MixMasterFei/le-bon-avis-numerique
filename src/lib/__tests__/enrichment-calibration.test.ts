@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest"
+import { applyContentSafetyFloors } from "../content-safety-floors"
 import {
   AGE_REFERENCE_GAMES,
   AGE_REFERENCE_SCREEN,
@@ -83,6 +84,9 @@ describe("enrichment prompt — calibration block", () => {
     // The axis scale cites screen titles as examples; the reference LINES are type-specific.
     expect(prompt).not.toContain("- 16 ans : Breaking Bad")
     expect(prompt).not.toContain("SERIES:")
+    expect(prompt).not.toContain("VIOLENCE DE GUERRE")
+    // PEGI 3 / 7 is a floor, never the target (Overcooked! 2 fell from 7 to 3 in round 2).
+    expect(prompt).toContain("le PEGI est un plancher, jamais la cible")
   })
 
   it("drops the one-way « relève l'âge » and « indice FAIBLE » wording for films, series and games", () => {
@@ -106,5 +110,25 @@ describe("enrichment prompt — calibration block", () => {
   it("is the same block the prompt embeds", () => {
     expect(buildEnrichmentPrompt({ title: "X", type: "TV", genres: [] })).toContain(buildAgeCalibrationBlock("TV"))
     expect(buildEnrichmentPrompt({ title: "X", type: "GAME", genres: [] })).toContain(buildAgeCalibrationBlock("GAME"))
+  })
+})
+
+describe("deterministic floor behind the prompt — a game never ends below its PEGI", () => {
+  const metrics = { violence: 0, sexNudity: 0, language: 0, substanceUse: 0 }
+  for (const pegi of [3, 7, 12, 16, 18]) {
+    it(`PEGI ${pegi}: a model answer of 3 is raised to ${pegi}`, () => {
+      const floored = applyContentSafetyFloors({
+        expertAgeRec: 3,
+        metrics,
+        type: "GAME",
+        officialRating: `PEGI_${pegi}`,
+      })
+      expect(floored.expertAgeRec).toBe(pegi)
+    })
+  }
+
+  it("never lowers a game rated above its PEGI (the house level can be stricter)", () => {
+    const floored = applyContentSafetyFloors({ expertAgeRec: 7, metrics, type: "GAME", officialRating: "PEGI_3" })
+    expect(floored.expertAgeRec).toBe(7)
   })
 })

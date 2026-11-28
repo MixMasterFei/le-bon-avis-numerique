@@ -76,6 +76,25 @@ how well it fits each child in the family.
   at 3 (stored 7: the round-1 « PEGI 3 family game stays at PEGI » rule is too broad for
   co-op / party games), Riverdale at 14 (stored 16, more permissive). Sets A–D are burnt; a next
   round needs set E and should target the violence 3 / 4 boundary for live action, not the bands.
+- **Round 3 (28 Nov) — BLOCKED, not frozen, set E not built.** Changes on the branch (commit
+  « calibration, 3e tour — non validé »): PEGI 3 / 7 rule rewritten (« le PEGI est un plancher,
+  jamais la cible », family couch game = 3, timed co-op / online party / competition / platformer
+  with combat = 6-8); the « brief nudity » exception limited to an isolated scene in a FILM, and
+  « usual level » of a series ≠ its mildest season; violence 3 / 4 anchored on saga pairs (Le
+  Hobbit 1 = 3 → La Bataille des cinq armées = 4, Les Aventuriers de l'arche perdue 3 → Indiana
+  Jones et le Temple maudit 4; 5 = Kill Bill, Il faut sauver le soldat Ryan); the war / epic rule
+  moved to films and series only. The deterministic « a game never ends below its PEGI » floor
+  already existed (`floorExpertAgeBySignals`, tested in `age-floor.test.ts`); now also pinned in
+  `enrichment-calibration.test.ts`.
+  Iteration 1 on A–D stopped after 16 of 20 titles per set: **OpenAI answered 429 « You have no
+  credits remaining »** for both models from the games onward (the 4 games of each set are missing).
+  On the 64 measured titles: Riverdale fixed (16); the violence anchors did NOT move Le Masque de
+  Zorro, La Momie, Les Anneaux de pouvoir, La Communauté de l'anneau (still 14, violence 4); new
+  strict miss Yoshi's Crafted World 3 → 6 (the new game rule); Overcooked! 2 not measured.
+  Below the stored age, all rounds, terra: Fall Guys 8 → 7 (rounds 1–3), Riverdale 16 → 14 and
+  Overcooked! 2 7 → 3 (round 2, both addressed by round 3 but only Riverdale verified).
+  To resume: credits on the OpenAI organisation (production enrichment uses the same key), then
+  re-run iteration 1 on the games, set E with both models, and the below-stored list.
 
 ## Open work (2026-11-07)
 - Released: #107 (TP verdict on the classic fiche, Parents / Enfants bubbles, « TP » on similar
