@@ -229,9 +229,9 @@ export const AGE_REFERENCE_GAMES: AgeReferenceTitle[] = [
  * Titles of the calibration test sets (set A = the model-comparison run of
  * 27 Nov 2026, used for tuning; set B = held out, used for the two allowed
  * follow-up iterations; set C = fresh, measured once on the frozen prompt;
- * set D = round 2, fresh, measured once).
+ * set D = round 2, fresh, measured once; set E = round 3, fresh, measured once).
  * A reference title equal to one of them would leak the answer into the
- * prompt — test-enforced. A future calibration round needs a fresh set E.
+ * prompt — test-enforced. A future calibration round needs a fresh set F.
  */
 export const CALIBRATION_HELD_OUT_TITLES = [
   // Set A
@@ -259,6 +259,12 @@ export const CALIBRATION_HELD_OUT_TITLES = [
   "Moi, quand je me réincarne en Slime", "Modern Family", "Bleach",
   "Le Seigneur des anneaux : Les Anneaux de pouvoir", "Outlander", "Pokémon Sword",
   "Overcooked! 2", "Genshin Impact", "Valorant",
+  // Set E (round 3, fresh, measured once)
+  "Piper", "Mickey, il était une fois Noël", "Shrek", "Les Animaux Fantastiques", "Le Retour du Jedi",
+  "Black Panther", "Harry Potter et le Prisonnier d'Azkaban", "Le Seigneur des anneaux : Les Deux Tours",
+  "300", "Captain America : Le Soldat de l'hiver", "John Wick", "La maison de Mickey", "Adventure Time",
+  "The Office", "One-Punch Man", "House of the Dragon", "Super Mario Party Jamboree", "Rayman Legends",
+  "Terraria", "Resident Evil 2",
 ]
 
 function referenceLine(ref: AgeReferenceTitle): string {
@@ -289,8 +295,9 @@ export function buildAgeCalibrationBlock(type: string): string {
     ? `JEUX VIDEO:
 - Le PEGI est un MINIMUM legal (applique automatiquement apres toi). Pour un jeu PEGI 12, 16 ou 18, l'age conseille est en general exactement le PEGI.
 - Pour un PEGI 3 ou 7, le PEGI est un plancher, jamais la cible : le niveau maison depend du type de jeu, et tu ne descends jamais sous ce niveau parce que le PEGI est bas.
-  - 3 : jeu familial doux pense pour les petits et le canape (simulation tranquille, karting ou party game de plateau familial, plateforme tres simple) (Animal Crossing).
-  - 6-8 : cooperation chronometree ou chaotique, party game ou sport en ligne, competition avec des inconnus, plateforme ou aventure avec combats (Rocket League 7, Super Mario Odyssey 7, Among Us 8).
+  - 3 : jeu familial doux pense pour les petits et le canape : simulation tranquille, karting ou party game de plateau familial, plateforme mignonne ou l'on saute sur des ennemis sans arme ni combat (Animal Crossing). La difficulte seule ne le fait pas sortir de 3.
+  - 7 : cooperation chronometree ou chaotique, jeu de sport ou de course en ligne, plateforme ou aventure avec de vrais combats, armes ou boss (Rocket League 7, Super Mario Odyssey 7).
+  - 8 : jeu centre sur le multijoueur en ligne avec des inconnus et l'elimination des autres joueurs (battle royale, deduction) (Among Us 8).
   - Au-dessus : ambiance angoissante, themes lourds ou exigence emotionnelle (+1 a 3 ans).
 - Jeu en ligne, chat et achats integres : dis-le dans whatParentsNeedToKnow et sur l'axe achats integres ; ils ne justifient pas a eux seuls un age plus eleve.`
     : `SERIES:
@@ -328,6 +335,7 @@ ${typeRules}
 COHERENCE AGE <-> METRIQUES:
 - Un titre que tu juges adapte des 6-8 ans ne doit PAS porter de score > 2 ("Leger") en violence/sexe/langage/substances, sauf scene precise qui le justifie vraiment.
 - Un score de 3 sur un axe va avec 10 ans en animation et 12 en prise de vue reelle ; un 4 avec 12 en animation et 14 en prise de vue reelle. Un moment isole ne fait pas monter l'age au-dessus des titres comparables.
+- En cas d'hesitation entre deux ages ou deux scores (par exemple 12 ou 14 pour un film d'action ou de fantasy avec des batailles), choisis le plus eleve : pour une famille, une erreur trop stricte est moins grave qu'une erreur trop permissive.
 - Compare tes scores a ceux des reperes : un titre comparable doit avoir des scores comparables, pas un cran au-dessus. Note l'intensite TYPIQUE du titre (film, serie ou jeu) : une scene isolee compte pour un cran au plus, jamais pour deux.
 - Violence (le catalogue note cet axe avec retenue) : peril, chutes, bagarres sans blessure = 1 ; poursuites, combats ou tirs sans blessure visible, une mort non montree = 2 (Le Roi lion, La Guerre des étoiles) ; combats frequents au coeur du recit, duels a l'epee, fusillades et batailles d'aventure ou de fantasy, morts a l'ecran SANS sang visible ni blessure detaillee = 3 (Avengers : Endgame, Naruto, Pirates des Caraïbes, Les Aventuriers de l'arche perdue, Star Wars : Le Réveil de la Force) ; sang visible, blessures montrees, brutalite realiste ou prolongee, scene de cruaute = 4 (Jurassic Park, The Dark Knight, Indiana Jones et le Temple maudit, Le Hobbit : La Bataille des cinq armées) ; 5 = gore, mutilations ou brutalite extreme repetee (The Walking Dead, Il faut sauver le soldat Ryan, Kill Bill : Volume 1). Une meme saga passe de 3 a 4 quand le sang et la cruaute deviennent visibles (Le Hobbit : Un voyage inattendu 3 -> La Bataille des cinq armées 4) : un film d'aventure ou de fantasy sans sang visible reste a 3. Une blessure accidentelle ou un soin medical (survie, operation) n'est pas de la violence entre personnes : il ne depasse pas 2.
 - Langage : quelques gros mots isoles, meme un juron fort de temps en temps = 2 ; insultes regulieres = 3 (The Dark Knight) ; langage grossier frequent = 4 (Breaking Bad, Joker) ; 5 = cru en permanence (Pulp Fiction).

@@ -96,6 +96,8 @@ describe("enrichment prompt — calibration block", () => {
       expect(prompt).not.toContain("indice FAIBLE")
       // The 6-8 ans cap on the sensible axes is kept.
       expect(prompt).toContain("ne doit PAS porter de score > 2")
+      // Round 3: a hesitation is resolved upward (no permissive drift).
+      expect(prompt).toContain("choisis le plus eleve")
     }
   })
 

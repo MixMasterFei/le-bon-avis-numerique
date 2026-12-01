@@ -95,6 +95,31 @@ how well it fits each child in the family.
   Overcooked! 2 7 → 3 (round 2, both addressed by round 3 but only Riverdale verified).
   To resume: credits on the OpenAI organisation (production enrichment uses the same key), then
   re-run iteration 1 on the games, set E with both models, and the below-stored list.
+- **Round 3 resumed (1 Dec, credits back).** Games of A–D re-run on their own (22 titles):
+  iteration 1 = 18/22 identical (Yoshi's Crafted World 6, Fall Guys 7, Minecraft and Splatoon +1);
+  iteration 2 (PEGI 3 / 7 rule split into 3 = gentle couch game, 7 = timed co-op / sport / real
+  combat, 8 = online elimination with strangers) = **20/22, none below stored** (Overcooked! 2 = 7,
+  Fall Guys = 8; left: Yoshi's Crafted World 3 → 7, Splatoon 3 7 → 8). Films / series of A–D:
+  the round-3 iteration-1 runs stand (the film prompt did not change after them): none below stored.
+  Fresh set E (measured once, round-3 prompt):
+
+  | Set E (20) | Identical | ±1 | ±2+ | JSON failures | Mean drift V / S / L / Sub |
+  |---|---|---|---|---|---|
+  | gpt-5-mini | 13 | 2 | 4 | 1 | −0.11 / 0.00 / −0.05 / +0.11 |
+  | terra | 12 | 3 | 5 | 0 | +0.10 / +0.60 / +0.05 / +0.40 |
+
+  Below stored on E: Le Seigneur des anneaux : Les Deux Tours 14 → 12 and Captain America : Le
+  Soldat de l'hiver 14 → 12 — **gpt-5-mini gives the same 12 on both**, so the calibrated prompt
+  (« batailles d'aventure sans sang = 12 », « super-héros = 12 »), not terra, pulls them down. Two
+  post-hoc runs on E (E no longer clean for them): removing the round-3 violence anchors changed
+  nothing (still both at 12); adding a tie-break « en cas d'hésitation, choisis le plus élevé »
+  brought Les Deux Tours back to 14 with the same identical count (12/20). **The committed prompt
+  includes that tie-break**, measured post-hoc only.
+  Below stored across A–E with the committed prompt: Captain America : Le Soldat de l'hiver 14 → 12
+  (E). Nothing else (A–D films and series, the 22 games).
+  Strict misses that remain (upward): Les Animaux Fantastiques 8 → 12, Adventure Time 7 → 10, Shrek
+  6 → 8, 300 14 → 16, the live-action adventure 12s of C / D at 14, Yoshi's Crafted World 3 → 7.
+  Sets A–E are burnt: any further check needs a set F.
 
 ## Open work (2026-11-07)
 - Released: #107 (TP verdict on the classic fiche, Parents / Enfants bubbles, « TP » on similar
