@@ -149,7 +149,11 @@ export interface AgeReferenceTitle {
 export const AGE_REFERENCE_SCREEN: AgeReferenceTitle[] = [
   { title: "Peppa Pig", kind: "serie animee", age: 3, metrics: [1, 0, 0, 0] },
   { title: "Les Aventures de Winnie l'ourson", kind: "film d'animation", age: 3, metrics: [1, 0, 0, 0] },
+  { title: "Masha et Michka", kind: "serie animee", age: 3, metrics: [1, 0, 0, 0] },
   { title: "Bluey", kind: "serie animee", age: 4, metrics: [1, 0, 0, 0] },
+  { title: "Le Gruffalo", kind: "film d'animation", age: 4, official: "TP", metrics: [1, 0, 0, 0] },
+  { title: "Les Aventures de Tigrou", kind: "film d'animation", age: 4, metrics: [1, 0, 0, 0] },
+  { title: "Spidey et ses amis extraordinaires", kind: "serie animee", age: 5, metrics: [2, 0, 0, 0], note: "super-heros pour la maternelle" },
   { title: "Toy Story", kind: "film d'animation", age: 6, metrics: [1, 0, 0, 0] },
   { title: "Le Roi lion", kind: "film d'animation", age: 6, metrics: [2, 0, 0, 0] },
   { title: "Phinéas et Ferb", kind: "serie animee", age: 6, metrics: [1, 0, 0, 0] },
@@ -171,15 +175,26 @@ export const AGE_REFERENCE_SCREEN: AgeReferenceTitle[] = [
   { title: "Malcolm", kind: "serie", age: 10, metrics: [1, 0, 2, 1] },
   { title: "La Guerre des étoiles", kind: "film", age: 12, official: "TP", metrics: [2, 0, 1, 0] },
   { title: "Avengers : Endgame", kind: "film", age: 12, official: "TP", metrics: [3, 0, 1, 0] },
+  { title: "Le Hobbit : Un voyage inattendu", kind: "film", age: 12, official: "-12", metrics: [3, 0, 1, 0], note: "batailles fantastiques sans sang" },
+  { title: "Pirates des Caraïbes : La Malédiction du Black Pearl", kind: "film", age: 12, official: "-12", metrics: [3, 1, 2, 1] },
+  { title: "Les Aventuriers de l'arche perdue", kind: "film", age: 12, official: "-12", metrics: [3, 0, 2, 1] },
+  { title: "Star Wars : Le Réveil de la Force", kind: "film", age: 12, official: "-12", metrics: [3, 0, 1, 0] },
   { title: "Forrest Gump", kind: "film", age: 12, official: "TP", metrics: [2, 1, 1, 2], note: "themes adultes" },
   { title: "Naruto", kind: "anime", age: 12, official: "-16", metrics: [3, 0, 1, 0] },
   { title: "Friends", kind: "serie", age: 12, metrics: [1, 1, 2, 1] },
   { title: "American Dad!", kind: "serie animee", age: 12, official: "-10", metrics: [2, 2, 3, 1] },
   { title: "Loki", kind: "serie", age: 12, metrics: [3, 1, 2, 1] },
+  { title: "Merlin", kind: "serie", age: 12, official: "-16", metrics: [3, 1, 1, 0], note: "combats d'epee, magie" },
   { title: "Imitation game", kind: "film", age: 13, official: "TP", metrics: [2, 1, 1, 1], note: "drame historique, themes adultes" },
   { title: "Mercredi", kind: "serie", age: 13, metrics: [3, 1, 2, 1] },
   { title: "Jurassic Park", kind: "film", age: 14, official: "TP", metrics: [4, 0, 1, 0] },
   { title: "The Dark Knight : Le Chevalier noir", kind: "film", age: 14, official: "-12", metrics: [4, 1, 3, 1] },
+  { title: "Indiana Jones et le Temple maudit", kind: "film", age: 14, official: "-12", metrics: [4, 1, 2, 1], note: "scene de cruaute" },
+  { title: "Le Hobbit : La Bataille des cinq armées", kind: "film", age: 14, official: "-12", metrics: [4, 0, 2, 0], note: "batailles plus sanglantes" },
+  { title: "Braveheart", kind: "film", age: 14, official: "-12", metrics: [4, 1, 3, 1], note: "batailles historiques sanglantes" },
+  { title: "Troie", kind: "film", age: 14, official: "-12", metrics: [4, 2, 2, 1], note: "epopee, nudite breve" },
+  { title: "Il faut sauver le soldat Ryan", kind: "film", age: 14, official: "TP", metrics: [5, 0, 3, 1], note: "guerre realiste tres dure" },
+  { title: "The Last Kingdom", kind: "serie", age: 14, official: "-10", metrics: [4, 1, 3, 1], note: "serie historique, batailles" },
   { title: "Supernatural", kind: "serie", age: 14, official: "-12", metrics: [4, 1, 3, 1] },
   { title: "Vampire Diaries", kind: "serie", age: 14, metrics: [3, 2, 2, 1] },
   { title: "Arcane", kind: "serie animee", age: 14, official: "-16", metrics: [4, 1, 2, 1] },
@@ -188,10 +203,12 @@ export const AGE_REFERENCE_SCREEN: AgeReferenceTitle[] = [
   { title: "Dexter", kind: "serie", age: 15, official: "-12", metrics: [5, 2, 3, 2] },
   { title: "Logan", kind: "film", age: 16, metrics: [4, 1, 3, 1] },
   { title: "Pulp Fiction", kind: "film", age: 16, metrics: [4, 2, 5, 4] },
+  { title: "Kill Bill : Volume 1", kind: "film", age: 16, metrics: [5, 1, 4, 1], note: "gore" },
   { title: "Breaking Bad", kind: "serie", age: 16, metrics: [4, 1, 4, 5] },
   { title: "The Walking Dead", kind: "serie", age: 16, metrics: [5, 1, 4, 2] },
   { title: "The Last of Us", kind: "serie", age: 16, official: "-18", metrics: [5, 2, 4, 2] },
   { title: "The Witcher", kind: "serie", age: 16, metrics: [4, 3, 4, 2] },
+  { title: "Spartacus", kind: "serie", age: 16, official: "-16", metrics: [5, 4, 4, 1], note: "gore et sexe montres" },
   { title: "Euphoria", kind: "serie", age: 16, metrics: [2, 4, 4, 5] },
   { title: "Love, Death & Robots", kind: "serie animee", age: 18, metrics: [5, 3, 4, 1], note: "sexualite et gore explicites" },
 ]
@@ -211,9 +228,10 @@ export const AGE_REFERENCE_GAMES: AgeReferenceTitle[] = [
 /**
  * Titles of the calibration test sets (set A = the model-comparison run of
  * 27 Nov 2026, used for tuning; set B = held out, used for the two allowed
- * follow-up iterations; set C = fresh, measured once on the frozen prompt).
+ * follow-up iterations; set C = fresh, measured once on the frozen prompt;
+ * set D = round 2, fresh, measured once; set E = round 3, fresh, measured once).
  * A reference title equal to one of them would leak the answer into the
- * prompt — test-enforced. A future calibration round needs a fresh set D.
+ * prompt — test-enforced. A future calibration round needs a fresh set F.
  */
 export const CALIBRATION_HELD_OUT_TITLES = [
   // Set A
@@ -234,6 +252,19 @@ export const CALIBRATION_HELD_OUT_TITLES = [
   "Ben 10", "Souvenirs de Gravity Falls", "Hunter x Hunter", "The Big Bang Theory", "Vikings",
   "Tokyo Ghoul", "Riverdale", "Mario Party Superstars", "Splatoon 3", "Ori and the Blind Forest",
   "Super Smash Bros. Ultimate", "Apex Legends", "God of War",
+  // Set D (round 2, weighted toward live-action violence and preschool)
+  "La Reine des Neiges : Une fête givrée", "Ratatouille", "Le Masque de Zorro",
+  "Harry Potter et la Coupe de feu", "La Momie", "Kingdom of Heaven", "Le Dernier Samouraï",
+  "Dunkerque", "Dora L'exploratrice", "Shaun le mouton", "Courage, le chien froussard",
+  "Moi, quand je me réincarne en Slime", "Modern Family", "Bleach",
+  "Le Seigneur des anneaux : Les Anneaux de pouvoir", "Outlander", "Pokémon Sword",
+  "Overcooked! 2", "Genshin Impact", "Valorant",
+  // Set E (round 3, fresh, measured once)
+  "Piper", "Mickey, il était une fois Noël", "Shrek", "Les Animaux Fantastiques", "Le Retour du Jedi",
+  "Black Panther", "Harry Potter et le Prisonnier d'Azkaban", "Le Seigneur des anneaux : Les Deux Tours",
+  "300", "Captain America : Le Soldat de l'hiver", "John Wick", "La maison de Mickey", "Adventure Time",
+  "The Office", "One-Punch Man", "House of the Dragon", "Super Mario Party Jamboree", "Rayman Legends",
+  "Terraria", "Resident Evil 2",
 ]
 
 function referenceLine(ref: AgeReferenceTitle): string {
@@ -263,21 +294,30 @@ export function buildAgeCalibrationBlock(type: string): string {
   const typeRules = isGame
     ? `JEUX VIDEO:
 - Le PEGI est un MINIMUM legal (applique automatiquement apres toi). Pour un jeu PEGI 12, 16 ou 18, l'age conseille est en general exactement le PEGI.
-- Un jeu PEGI 3 ou 7 pense pour jouer en famille (course, plateforme, simulation douce) reste au niveau du PEGI, meme s'il a un mode en ligne optionnel : la difficulte, l'adresse ou la lecture necessaires ne relevent PAS l'age (c'est un age de contenu, pas d'habilete).
-- Monte au-dessus du PEGI seulement pour une raison precise : ambiance angoissante ou themes lourds (+1 a 3 ans), ou une experience centree sur le jeu en ligne avec des inconnus, qui place un PEGI 3 ou 7 a 7-8 (Rocket League, Among Us).
+- Pour un PEGI 3 ou 7, le PEGI est un plancher, jamais la cible : le niveau maison depend du type de jeu, et tu ne descends jamais sous ce niveau parce que le PEGI est bas.
+  - 3 : jeu familial doux pense pour les petits et le canape : simulation tranquille, karting ou party game de plateau familial, plateforme mignonne ou l'on saute sur des ennemis sans arme ni combat (Animal Crossing). La difficulte seule ne le fait pas sortir de 3.
+  - 7 : cooperation chronometree ou chaotique, jeu de sport ou de course en ligne, plateforme ou aventure avec de vrais combats, armes ou boss (Rocket League 7, Super Mario Odyssey 7).
+  - 8 : jeu centre sur le multijoueur en ligne avec des inconnus et l'elimination des autres joueurs (battle royale, deduction) (Among Us 8).
+  - Au-dessus : ambiance angoissante, themes lourds ou exigence emotionnelle (+1 a 3 ans).
 - Jeu en ligne, chat et achats integres : dis-le dans whatParentsNeedToKnow et sur l'axe achats integres ; ils ne justifient pas a eux seuls un age plus eleve.`
     : `SERIES:
-- Juge la serie dans son ensemble, au niveau HABITUEL des episodes, telle qu'on la suit depuis le debut — pas sur la scene la plus extreme d'une saison tardive. Si l'intensite monte au fil des saisons, dis-le dans whatParentsNeedToKnow au lieu de monter l'age.
+- Juge la serie dans son ensemble, au niveau HABITUEL des episodes, telle qu'on la suit depuis le debut — pas sur la scene la plus extreme d'une saison tardive. Si l'intensite monte au fil des saisons, dis-le dans whatParentsNeedToKnow au lieu de monter l'age. Niveau habituel ne veut pas dire le plus doux : ce qui revient dans la plupart des saisons (sexe, drogue, violence) EST le niveau habituel.
 - Meme regle pour les scores 0-5 : note l'intensite typique, pas un pic isole.
 
 CLASSIFICATION OFFICIELLE (films et series):
 - Ni plancher ni plafond. Nous sommes souvent AU-DESSUS d'un "TP" indulgent (Forrest Gump, TP -> 12) et parfois EN DESSOUS d'une -16 sur un anime de combat (Naruto -> 12) ou d'une -18 sur une serie adulte (The Last of Us -> 16).
-- Quand elle est coherente avec ce que tu sais du titre (ex. -10 sur un anime d'aventure, -12 sur une serie d'action), c'est un bon point d'ancrage : ne t'en ecarte que pour une raison precise.`
+- Quand elle est coherente avec ce que tu sais du titre (ex. -10 sur un anime d'aventure, -12 sur une serie d'action), c'est un bon point d'ancrage : ne t'en ecarte que pour une raison precise.
+
+VIOLENCE DE GUERRE, HISTORIQUE OU D'EPOPEE (films et series en prise de vue reelle) — regle maison :
+- Duels a l'epee, fusillades et batailles d'aventure ou de fantasy, nombreuses morts mais sans sang visible ni blessure detaillee = violence 3, age 12 (Le Hobbit : Un voyage inattendu, Pirates des Caraïbes, Les Aventuriers de l'arche perdue).
+- Batailles realistes et sanglantes, guerre, combats de gladiateurs ou de vikings, meme tres durs (violence 4 ou 5) = 14 (Braveheart, Il faut sauver le soldat Ryan, The Last Kingdom).
+- 15-16 si s'y ajoutent des scenes de sexe montrees, un langage tres cru et constant, la drogue, ou une violence sadique et complaisante (torture prolongee, gore pour le plaisir) (Spartacus 16).
+- Seule exception vers le bas, et pour un film uniquement : une scene ISOLEE de nudite non sexuelle ou d'amour suggere ne fait pas passer une epopee de 12-14 a 16. Une serie dont les episodes reviennent regulierement au sexe, a la drogue ou a l'alcool (ados compris) reste a 16 (Euphoria).`
 
   return `AGE CONSEILLE — ECHELLE MAISON (essentiel):
 L'age conseille est l'age a partir duquel nous recommandons le titre a la plupart des enfants. Il tient compte du contenu sensible (violence, peur, sexualite, langage, substances) ET de la maturite des themes ; ce n'est ni l'age du public vise, ni un age d'habilete.
-Valeurs a utiliser de preference : 3, 4, 6, 7, 8, 10, 12, 13, 14, 15, 16 ; 18 seulement dans les cas decrits.
-- 3-4 : tout-petits. Aucune menace, ton doux.
+Valeurs a utiliser de preference : 3, 4, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16 ; 18 seulement dans les cas decrits.
+- 3-5 : tout-petits (maternelle). Aucune menace reelle, ton doux. Les films et series derives d'un programme pour la maternelle restent a 4-5 meme avec un peu d'action, un mechant ou une poursuite.
 - 6 : dessins animes et comedies pour enfants, y compris les combats de creatures ou de robots sans blessure. Peril leger, slapstick, mechants caricaturaux ; un moment triste ou des monstres un peu effrayants mais gentils au fond sont possibles (la mort d'un parent dans Le Roi lion ne le fait pas sortir de 6). C'est l'age le plus courant du catalogue pour un programme pour enfants.
 - 7-8 : la meme chose avec davantage d'action ou de tension : super-heros et heroines magiques pour enfants (combats reguliers sans blessure), classiques familiaux, animes ou en prise de vue reelle, avec une peur ou une emotion plus marquee et plus longue (deuil montre, sequences sombres, magie inquietante).
 - 10 : aventure, action cartoon ou fantastique sans sang, anime d'aventure ou de combat grand public au ton leger (combats spectaculaires, peu de morts), sitcom familiale ou dessin anime satirique un peu insolent.
@@ -295,8 +335,9 @@ ${typeRules}
 COHERENCE AGE <-> METRIQUES:
 - Un titre que tu juges adapte des 6-8 ans ne doit PAS porter de score > 2 ("Leger") en violence/sexe/langage/substances, sauf scene precise qui le justifie vraiment.
 - Un score de 3 sur un axe va avec 10 ans en animation et 12 en prise de vue reelle ; un 4 avec 12 en animation et 14 en prise de vue reelle. Un moment isole ne fait pas monter l'age au-dessus des titres comparables.
+- En cas d'hesitation entre deux ages ou deux scores (par exemple 12 ou 14 pour un film d'action ou de fantasy avec des batailles), choisis le plus eleve : pour une famille, une erreur trop stricte est moins grave qu'une erreur trop permissive.
 - Compare tes scores a ceux des reperes : un titre comparable doit avoir des scores comparables, pas un cran au-dessus. Note l'intensite TYPIQUE du titre (film, serie ou jeu) : une scene isolee compte pour un cran au plus, jamais pour deux.
-- Violence (le catalogue note cet axe avec retenue) : peril, chutes, bagarres sans blessure = 1 ; poursuites, combats ou tirs sans blessure visible, une mort non montree = 2 (Le Roi lion, La Guerre des étoiles) ; combats frequents au coeur du recit, morts a l'ecran sans sang = 3 (Avengers : Endgame, Naruto) ; sang, blessures ou brutalite realiste montres = 4 (Jurassic Park, The Dark Knight) ; 5 = gore ou brutalite extreme repetee (The Walking Dead, Dexter). Une blessure accidentelle ou un soin medical (survie, operation) n'est pas de la violence entre personnes : il ne depasse pas 2.
+- Violence (le catalogue note cet axe avec retenue) : peril, chutes, bagarres sans blessure = 1 ; poursuites, combats ou tirs sans blessure visible, une mort non montree = 2 (Le Roi lion, La Guerre des étoiles) ; combats frequents au coeur du recit, duels a l'epee, fusillades et batailles d'aventure ou de fantasy, morts a l'ecran SANS sang visible ni blessure detaillee = 3 (Avengers : Endgame, Naruto, Pirates des Caraïbes, Les Aventuriers de l'arche perdue, Star Wars : Le Réveil de la Force) ; sang visible, blessures montrees, brutalite realiste ou prolongee, scene de cruaute = 4 (Jurassic Park, The Dark Knight, Indiana Jones et le Temple maudit, Le Hobbit : La Bataille des cinq armées) ; 5 = gore, mutilations ou brutalite extreme repetee (The Walking Dead, Il faut sauver le soldat Ryan, Kill Bill : Volume 1). Une meme saga passe de 3 a 4 quand le sang et la cruaute deviennent visibles (Le Hobbit : Un voyage inattendu 3 -> La Bataille des cinq armées 4) : un film d'aventure ou de fantasy sans sang visible reste a 3. Une blessure accidentelle ou un soin medical (survie, operation) n'est pas de la violence entre personnes : il ne depasse pas 2.
 - Langage : quelques gros mots isoles, meme un juron fort de temps en temps = 2 ; insultes regulieres = 3 (The Dark Knight) ; langage grossier frequent = 4 (Breaking Bad, Joker) ; 5 = cru en permanence (Pulp Fiction).
 - Sexe/sensualite (axe sobre dans le catalogue) : aucun contenu ou romance tres chaste = 0 ; baisers, flirt, tenues suggestives, allusions verbales, un seducteur, une nuit sous-entendue hors champ = 1 (Friends) ; allusions appuyees et repetees, fanservice marque, scenes de lit suggerees sans nudite = 2 (Fairy Tail, Vampire Diaries) ; scenes de sexe montrees ou nudite = 3-4 (The Witcher, Euphoria) ; 5 = explicite.
 - Substances : alcool ou tabac en passant, ou un personnage secondaire porte sur la bouteille traite avec humour = 1 ; alcoolisme ou drogue montres comme un probleme d'un personnage principal = 2 (Forrest Gump) ; 3+ seulement si drogue ou abus sont un ressort recurrent du recit (Breaking Bad, Euphoria 5).
