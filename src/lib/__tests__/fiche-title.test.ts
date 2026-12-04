@@ -163,3 +163,73 @@ describe("isCanonicalSeoTitle", () => {
     expect(isCanonicalSeoTitle("Scrooge (1970) — âge conseillé : dès 8 ans", { title: "Scrooge", age: 8 })).toBe(true)
   })
 })
+
+describe("short canonical forms for long names (4 Dec 2026)", () => {
+  it("falls back to « — âge : dès N ans », then « — âge dès N ans », within MAX_TITLE", () => {
+    const billie = buildCanonicalSeoTitle({ title: "Billie, à la croisée des mondes", age: 8 })
+    expect(billie).toBe("Billie, à la croisée des mondes — âge : dès 8 ans")
+    const twilight = buildCanonicalSeoTitle({ title: "Twilight, chapitre 1 : Fascination", age: 13 })
+    expect(twilight).toBe("Twilight, chapitre 1 : Fascination — âge dès 13 ans")
+    expect(twilight!.length).toBe(51)
+    // The homonym's year is kept; the tail shortens instead.
+    expect(buildCanonicalSeoTitle({ title: "Charlie et la Chocolaterie", age: 6, year: 1971 })).toBe(
+      "Charlie et la Chocolaterie (1971) — âge : dès 6 ans",
+    )
+    expect(buildCanonicalSeoTitle({ title: "Les Aventures de Tintin", age: 0 })).toBe(
+      "Les Aventures de Tintin — âge : tous publics",
+    )
+    // Not even « — âge dès N ans » fits: null, today's « too-long ».
+    expect(buildCanonicalSeoTitle({ title: "Les Animaux fantastiques : Les Crimes de Grindelwald", age: 0 })).toBeNull()
+  })
+
+  it("the default <title> keeps « âge » for long names", () => {
+    expect(buildFicheTitle({ title: "Twilight, chapitre 1 : Fascination", age: 13 })).toBe(
+      "Twilight, chapitre 1 : Fascination — âge dès 13 ans",
+    )
+    expect(buildFicheTitle({ title: "Billie, à la croisée des mondes", age: 8 })).toBe(
+      "Billie, à la croisée des mondes — âge : dès 8 ans",
+    )
+    // Shorter names keep the question forms, longer ones the bare « — Dès N ans ».
+    expect(buildFicheTitle({ title: "Charlie et la Chocolaterie", age: 6 })).toBe(
+      "Charlie et la Chocolaterie — Quel âge ? Dès 6 ans",
+    )
+    expect(buildFicheTitle({ title: "Le Monde de Narnia : L'Odyssée du passeur d'aurore", age: 8 })).toBe(
+      "Le Monde de Narnia : L'Odyssée du passeur d'aurore — Dès 8 ans",
+    )
+  })
+
+  it("all three forms count as canonical for the current age, a stale age never", () => {
+    const twilight = { title: "Twilight, chapitre 1 : Fascination", age: 13 }
+    for (const stored of [
+      "Twilight, chapitre 1 : Fascination — âge conseillé : dès 13 ans",
+      "Twilight, chapitre 1 : Fascination — âge : dès 13 ans",
+      "Twilight, chapitre 1 : Fascination — âge dès 13 ans",
+    ]) {
+      expect(isCanonicalSeoTitle(stored, twilight), stored).toBe(true)
+      expect(isCanonicalSeoTitle(stored, { ...twilight, age: 12 }), stored).toBe(false)
+      expect(seoTitleMatchesAge(stored, 13), stored).toBe(true)
+      expect(seoTitleMatchesAge(stored, 12), stored).toBe(false)
+    }
+    expect(isCanonicalSeoTitle("Bluey — âge : tous publics", { title: "Bluey", age: 0 })).toBe(true)
+    expect(isCanonicalSeoTitle("Bluey — âge tous publics", { title: "Bluey", age: 0 })).toBe(true)
+    expect(isCanonicalSeoTitle("Bluey — âge : tous publics", { title: "Bluey", age: 6 })).toBe(false)
+    expect(
+      isCanonicalSeoTitle("Charlie et la Chocolaterie (1971) — âge : dès 6 ans", {
+        title: "Charlie et la Chocolaterie",
+        age: 6,
+        year: 1971,
+      }),
+    ).toBe(true)
+  })
+
+  it("the legacy « <T> — dès N ans » (no « âge ») is no longer canonical", () => {
+    expect(
+      isCanonicalSeoTitle("Conjuring : L'Heure du jugement — dès 12 ans", {
+        title: "Conjuring : L'Heure du jugement",
+        age: 12,
+      }),
+    ).toBe(false)
+    // Still age-consistent, so the page keeps serving it until the agent upgrades it.
+    expect(seoTitleMatchesAge("Conjuring : L'Heure du jugement — dès 12 ans", 12)).toBe(true)
+  })
+})

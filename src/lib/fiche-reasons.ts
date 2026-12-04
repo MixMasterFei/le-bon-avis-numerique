@@ -42,6 +42,9 @@ export interface FicheReasonsInput {
     language: number
     consumerism: number
     substanceUse: number
+    /** 0–5. Named from POSITIVE_TRAIT_MIN, only when nothing sensitive can be. */
+    positiveMessages?: number | null
+    roleModels?: number | null
     whatParentsNeedToKnow?: string[] | null
     sensitiveWarnings?: string[] | null
     enrichmentConfidence?: number | null
@@ -59,6 +62,12 @@ export interface FicheReasons {
   hasSignal: boolean
   /** Only spoiler-type flags (unnamed here) carry the signal. */
   onlyUnnamedSignal: boolean
+  /**
+   * « Messages et modèles positifs » / « Messages positifs » / « Modèles
+   * positifs » from the fiche's own scores (≥ POSITIVE_TRAIT_MIN), else null.
+   * Said only where nothing sensitive can be named (`unnamedSignalSentence`).
+   */
+  positives: string | null
 }
 
 type MetricKey = "violence" | "sexNudity" | "language" | "substanceUse" | "consumerism"
@@ -183,7 +192,25 @@ export function buildFicheReasons(input: FicheReasonsInput): FicheReasons {
   ].slice(0, MAX_REASONS)
 
   const hasSignal = reasons.length > 0 || unnamedFlag
-  return { reasons, hasSignal, onlyUnnamedSignal: reasons.length === 0 && unnamedFlag }
+  return {
+    reasons,
+    hasSignal,
+    onlyUnnamedSignal: reasons.length === 0 && unnamedFlag,
+    positives: positiveTraits(m),
+  }
+}
+
+/** A positive score at or above this level is named (same bar as the quick answer). */
+export const POSITIVE_TRAIT_MIN = 4
+
+/** « Messages et modèles positifs » / « Messages positifs » / « Modèles positifs » / null. */
+export function positiveTraits(m: { positiveMessages?: number | null; roleModels?: number | null }): string | null {
+  const messages = (Number(m.positiveMessages) || 0) >= POSITIVE_TRAIT_MIN
+  const models = (Number(m.roleModels) || 0) >= POSITIVE_TRAIT_MIN
+  if (messages && models) return "Messages et modèles positifs"
+  if (messages) return "Messages positifs"
+  if (models) return "Modèles positifs"
+  return null
 }
 
 /** « a, b et c ». */
@@ -198,3 +225,17 @@ export function capitalizeFr(text: string): string {
 
 /** Said when only spoiler-type flags carry the signal (named on the fiche, folded). */
 export const UNNAMED_SIGNAL_SENTENCE = "Quelques points de vigilance sont détaillés dans la fiche."
+
+/**
+ * The meta-description sentence when only spoiler-type flags carry the signal
+ * (4 Dec 2026): lead with what the fiche's own scores say in its favour —
+ * « Messages et modèles positifs ; quelques points de vigilance dans la
+ * fiche. » (Mon voisin Totoro) — rather than the bare UNNAMED_SIGNAL_SENTENCE,
+ * kept when no positive score reaches POSITIVE_TRAIT_MIN. Spoiler flags stay
+ * unnamed either way. The quick answer and « Pourquoi cet âge ? » already
+ * state the positives in a sentence of their own (« Points favorables : … »,
+ * « Points d'appui : … »), so they keep UNNAMED_SIGNAL_SENTENCE.
+ */
+export function unnamedSignalSentence(positives: string | null | undefined): string {
+  return positives ? `${positives} ; quelques points de vigilance dans la fiche.` : UNNAMED_SIGNAL_SENTENCE
+}

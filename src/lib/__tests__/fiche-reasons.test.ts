@@ -123,6 +123,7 @@ describe("buildFicheReasons", () => {
       reasons: ["fantômes et créatures qui peuvent effrayer", "violence 2/5", "langage 2/5"],
       hasSignal: true,
       onlyUnnamedSignal: false,
+      positives: null,
     })
   })
 
@@ -153,7 +154,7 @@ describe("buildFicheReasons", () => {
     const r = buildFicheReasons({
       contentMetrics: { ...zero, sensitiveWarnings: ["Images dérangeantes"], enrichmentConfidence: 0.4 },
     })
-    expect(r).toEqual({ reasons: [], hasSignal: false, onlyUnnamedSignal: false })
+    expect(r).toEqual({ reasons: [], hasSignal: false, onlyUnnamedSignal: false, positives: null })
   })
 
   it("a score below REASON_METRIC_MIN is no reason; at it, it is", () => {
@@ -253,6 +254,78 @@ describe("meta description from the analysis", () => {
     expect(noAnalysis).toBe(
       "Dès 10 ans · Notre avis famille · Film de 1988 — Deux fantômes cherchent à chasser les nouveaux occupants.",
     )
+  })
+})
+
+describe("nothing nameable: the fiche's own positives (4 Dec 2026)", () => {
+  // Production row, read-only SELECT 4 Dec 2026: only folded flags (hospital,
+  // distress, separation, death), violence 1, messages 5, role models 4.
+  const TOTORO = {
+    title: "Mon voisin Totoro",
+    type: "MOVIE",
+    expertAgeRec: 6,
+    releaseDate: "1988-04-16",
+    synopsisFr: "Deux sœurs s'installent à la campagne et rencontrent un esprit de la forêt.",
+    contentMetrics: {
+      ...zero,
+      violence: 1,
+      positiveMessages: 5,
+      roleModels: 4,
+      whatParentsNeedToKnow: [] as string[],
+      sensitiveWarnings: [
+        "Hôpital ou scènes médicales",
+        "Détresse émotionnelle",
+        "Séparation ou abandon",
+        "Thèmes de mort ou de deuil",
+      ],
+      enrichmentConfidence: 1,
+    },
+  }
+
+  it("Mon voisin Totoro (1988): messages and role models, the folded flags unnamed", () => {
+    const d = describeFiche(TOTORO)
+    expect(d).toBe(
+      "Mon voisin Totoro (1988) : conseillé dès 6 ans. Messages et modèles positifs ; quelques points de vigilance dans la fiche. L'analyse pour les parents.",
+    )
+    expect(d.length).toBeLessThanOrEqual(MAX_DESCRIPTION)
+    expect(d).not.toMatch(/hôpital|détresse|séparation|mort|deuil/i)
+  })
+
+  it("only one positive score at 4+ → only that one", () => {
+    const m = (positiveMessages: number, roleModels: number) =>
+      describeFiche({ ...TOTORO, contentMetrics: { ...TOTORO.contentMetrics, positiveMessages, roleModels } })
+    expect(m(4, 3)).toContain(" Messages positifs ; quelques points de vigilance dans la fiche. ")
+    expect(m(3, 5)).toContain(" Modèles positifs ; quelques points de vigilance dans la fiche. ")
+    expect(m(3, 3)).toBe(
+      "Mon voisin Totoro (1988) : conseillé dès 6 ans. Quelques points de vigilance sont détaillés dans la fiche. L'analyse pour les parents.",
+    )
+  })
+
+  it("a long name falls back to the shorter sentence, then to the bare verdict, within budget", () => {
+    // 33 chars: the positives sentence no longer fits (166), the plain one does (150).
+    const mid = describeFiche({ ...TOTORO, title: "Un titre assez long pour la fiche" })
+    expect(mid.length).toBeLessThanOrEqual(MAX_DESCRIPTION)
+    expect(mid).toContain("Quelques points de vigilance sont détaillés dans la fiche.")
+    const long = describeFiche({ ...TOTORO, title: "Un titre vraiment très long ".repeat(3).trim() })
+    expect(long.length).toBeLessThanOrEqual(MAX_DESCRIPTION)
+  })
+
+  it("positives never replace a nameable reason nor « aucun signal »", () => {
+    const named = describeFiche({ ...TOTORO, contentMetrics: { ...TOTORO.contentMetrics, violence: 2 } })
+    expect(named).toContain("Violence 2/5")
+    expect(named).not.toContain("positifs")
+    const calm = describeFiche({
+      ...TOTORO,
+      contentMetrics: { ...TOTORO.contentMetrics, violence: 0, positiveMessages: 5, roleModels: 5, sensitiveWarnings: [] },
+    })
+    expect(calm).toContain("Aucun signal sensible majeur relevé.")
+    expect(calm).not.toContain("positifs")
+  })
+
+  it("the quick answer keeps its own « Points favorables » sentence (no duplicate)", () => {
+    const qa = buildQuickAnswer(TOTORO)
+    expect(qa.sensitiveText).toBe("Quelques points de vigilance sont détaillés dans la fiche.")
+    expect(qa.positiveText).toBe("Points favorables : messages positifs, modèles positifs.")
   })
 })
 

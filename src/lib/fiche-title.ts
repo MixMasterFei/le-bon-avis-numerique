@@ -22,7 +22,7 @@
  */
 
 import { ageInlineLabel, ageSentenceLabel, isKnownAge } from "@/lib/age-label"
-import { capitalizeFr, UNNAMED_SIGNAL_SENTENCE, type FicheReasons } from "@/lib/fiche-reasons"
+import { capitalizeFr, UNNAMED_SIGNAL_SENTENCE, unnamedSignalSentence, type FicheReasons } from "@/lib/fiche-reasons"
 
 /** Page-specific budget, leaving room for the " | Totem Avisé" suffix. */
 export const MAX_TITLE = 52
@@ -44,10 +44,13 @@ export function buildFicheTitle({ title, age, provisional }: FicheTitleInput): s
   if (!ans) return name
 
   // Longest first. Each keeps the work's name intact and puts the query
-  // wording as early as the name allows.
+  // wording as early as the name allows. Before the bare « — Dès N ans »,
+  // the two short canonical « âge » tails (4 Dec 2026): « Twilight,
+  // chapitre 1 : Fascination — âge dès 13 ans » keeps the token every
+  // click-earning query carries, where « — Dès 13 ans » dropped it.
   const variants = provisional
     ? [` — À partir de quel âge ? ${ans} (à confirmer)`, ` — ${ans} (à confirmer)`]
-    : [` — À partir de quel âge ? ${ans}`, ` — Quel âge ? ${ans}`, ` — ${ans}`]
+    : [` — À partir de quel âge ? ${ans}`, ` — Quel âge ? ${ans}`, ...canonicalSeoTitleTails(age).slice(1), ` — ${ans}`]
 
   for (const suffix of variants) {
     if (name.length + suffix.length <= MAX_TITLE) return name + suffix
@@ -95,43 +98,62 @@ export interface CanonicalSeoTitleInput {
 }
 
 /**
- * The ONE form the SEO agent writes into `seoTitle` (approved 21 Nov 2026):
+ * The three canonical tails, longest first (the short two approved 4 Dec 2026):
+ *   « — âge conseillé : dès 13 ans », « — âge : dès 13 ans », « — âge dès 13 ans »
+ * (« tous publics » for 0). The age wording reuses `ageSentenceLabel`,
+ * lower-cased mid-sentence, so TP reads « tous publics » as on every badge.
+ * Empty when the age is unknown.
+ */
+export function canonicalSeoTitleTails(age: number | null | undefined): string[] {
+  const label = ageSentenceLabel(age)
+  if (!label) return []
+  const words = `${label.charAt(0).toLowerCase()}${label.slice(1)}`
+  return [` — âge conseillé : ${words}`, ` — âge : ${words}`, ` — âge ${words}`]
+}
+
+/**
+ * The form the SEO agent writes into `seoTitle` (approved 21 Nov 2026; the
+ * two shorter fallbacks for long names approved 4 Dec 2026):
  *
  *   « Arcane — âge conseillé : dès 14 ans »
  *   « Bluey — âge conseillé : tous publics »
  *   « Scrooge (1970) — âge conseillé : dès 8 ans »   (homonym → year)
+ *   « Billie, à la croisée des mondes — âge : dès 8 ans »
+ *   « Twilight, chapitre 1 : Fascination — âge dès 13 ans »
  *
- * Before, every override had its own shape (« : âge minimum ? Dès 12 ans »,
- * « — à partir de quel âge ? », « Dès 8 ans · … »). The age wording reuses
- * `ageSentenceLabel`, lower-cased mid-sentence, so TP reads « tous publics »
- * as on every badge. Null when the age is unknown or the canonical form does
- * not fit MAX_TITLE — the render path's `buildFicheTitle` already handles long
- * names better than a clipped override would.
+ * The first tail of `canonicalSeoTitleTails` that keeps the whole within
+ * MAX_TITLE wins. Before, every override had its own shape (« : âge minimum ?
+ * Dès 12 ans », « — à partir de quel âge ? », « Dès 8 ans · … »), and until
+ * 4 Dec a long name got no override at all, its <title> falling back to
+ * « — Dès 13 ans » without the word « âge ». Null when the age is unknown or
+ * not even « — âge dès N ans » fits — the render path's `buildFicheTitle`
+ * then handles the name better than a clipped override would.
  */
 export function buildCanonicalSeoTitle({ title, age, year }: CanonicalSeoTitleInput): string | null {
-  const label = ageSentenceLabel(age)
-  if (!label) return null
   const name = title.trim()
   if (!name) return null
   const head = year ? `${name} (${year})` : name
-  const out = `${head} — âge conseillé : ${label.charAt(0).toLowerCase()}${label.slice(1)}`
-  return out.length <= MAX_TITLE ? out : null
+  for (const tail of canonicalSeoTitleTails(age)) {
+    if (head.length + tail.length <= MAX_TITLE) return head + tail
+  }
+  return null
 }
 
 /**
- * Is a stored `seoTitle` already in the canonical form for THIS fiche — its
- * exact name, the current age wording, and, when a year is required
- * (homonym), that year? Lets the SEO agent leave a human-set canonical title
- * alone. A year is accepted when none is required (a human may have chosen to
- * name it); a stale age never is.
+ * Is a stored `seoTitle` already in a canonical form for THIS fiche — its
+ * exact name, one of the three canonical tails for the current age, and, when
+ * a year is required (homonym), that year? Lets the SEO agent leave a
+ * canonical title alone, whoever wrote it and whichever of the three forms it
+ * uses. A year is accepted when none is required (a human may have chosen to
+ * name it); a stale age never is. The legacy « <T> — dès N ans » (no « âge »)
+ * is not canonical: the agent upgrades it when it next meets the fiche.
  */
 export function isCanonicalSeoTitle(stored: string, ctx: CanonicalSeoTitleInput): boolean {
-  const label = ageSentenceLabel(ctx.age)
-  if (!label) return false
   const name = ctx.title.trim()
-  const tail = ` — âge conseillé : ${label.charAt(0).toLowerCase()}${label.slice(1)}`
   const value = stored.trim()
-  if (!name || !value.startsWith(name) || !value.endsWith(tail)) return false
+  if (!name || !value.startsWith(name)) return false
+  const tail = canonicalSeoTitleTails(ctx.age).find((t) => value.endsWith(t))
+  if (!tail || value.length < name.length + tail.length) return false
   const middle = value.slice(name.length, value.length - tail.length)
   if (middle === "") return !ctx.year
   const year = middle.match(/^ \((\d{4})\)$/)
@@ -195,8 +217,12 @@ export interface FicheDescriptionInput extends FicheAgeInput {
    * no analysis (provisional, pre-release, never analysed) → the synopsis
    * description below.
    */
-  analysis?: Pick<FicheReasons, "reasons" | "hasSignal" | "onlyUnnamedSignal"> | null
+  analysis?: AnalysisReasons | null
 }
+
+/** What the analysis-led description reads from `buildFicheReasons`. */
+type AnalysisReasons = Pick<FicheReasons, "reasons" | "hasSignal" | "onlyUnnamedSignal"> &
+  Partial<Pick<FicheReasons, "positives">>
 
 /** Closing words of the analysis-led description. */
 const ANALYSIS_TAIL = "L'analyse pour les parents."
@@ -218,7 +244,7 @@ export function buildAnalysisDescription({
   title: string
   age: number
   releaseDate?: string | Date | null
-  analysis: Pick<FicheReasons, "reasons" | "hasSignal" | "onlyUnnamedSignal">
+  analysis: AnalysisReasons
 }): string | null {
   const name = title.trim()
   const inline = ageInlineLabel(age)
@@ -231,11 +257,14 @@ export function buildAnalysisDescription({
     candidates.push(`${head} ${capitalizeFr(analysis.reasons.slice(0, n).join(", "))}. ${ANALYSIS_TAIL}`)
   }
   if (analysis.reasons.length === 0) {
-    candidates.push(
-      analysis.hasSignal
-        ? `${head} ${UNNAMED_SIGNAL_SENTENCE} ${ANALYSIS_TAIL}`
-        : `${head} Aucun signal sensible majeur relevé. ${ANALYSIS_TAIL}`,
-    )
+    if (analysis.hasSignal) {
+      // Nothing nameable (spoiler flags only): the fiche's positives first when
+      // its scores carry some, the plain sentence as the shorter fallback.
+      if (analysis.positives) candidates.push(`${head} ${unnamedSignalSentence(analysis.positives)} ${ANALYSIS_TAIL}`)
+      candidates.push(`${head} ${UNNAMED_SIGNAL_SENTENCE} ${ANALYSIS_TAIL}`)
+    } else {
+      candidates.push(`${head} Aucun signal sensible majeur relevé. ${ANALYSIS_TAIL}`)
+    }
   }
   candidates.push(`${head} ${ANALYSIS_TAIL}`)
   return candidates.find((c) => c.length <= MAX_DESCRIPTION) ?? null

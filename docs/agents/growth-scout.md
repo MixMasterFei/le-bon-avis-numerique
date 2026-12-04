@@ -19,6 +19,27 @@ AI answer engines, social, newsletter.
   19 Nov 2026 run on. Rank and follow pages from there; compare a changed page across runs
   3–4 weeks apart, never one.
 
+## Open work (2026-12-04) — titres « âge », garde-fou synopsis, description, requêtes hors sujet
+Local branch (worktree), not pushed. The four proposals of the 4 Dec run, approved by
+Xavier the same day, are done:
+- **Titles keep « âge » on long names.** Canonical `seoTitle` tries « — âge conseillé : »,
+  « — âge : », « — âge dès N ans » (first ≤ 52 chars); the default `<title>` tries the two
+  short ones before « — Dès N ans ». All three count as canonical; the 5 legacy overrides
+  « <T> — dès N ans » (Charlie ×2, CoD MW 2019, Conjuring, Scrooge : Un (mé)chant de Noël)
+  get upgraded when the agent next meets them (12 titles/run cap unchanged). ~1,090
+  enriched fiches get « âge » back in their default `<title>`; ~1,290 names stay too long
+  even for « — âge dès N ans » (read-only SELECT, 4 Dec). Provisional titles unchanged.
+- **Synopsis guard**: model text is checked with word-boundary piracy markers
+  (`hasNavigationalWording`), not the query list — « en local ou en ligne » passes; a bare
+  year in the query (« pilya 2004 ») is no longer a missing keyword.
+- **Meta description** with only spoiler flags: « Messages et modèles positifs ; quelques
+  points de vigilance dans la fiche. » when the fiche's scores are ≥ 4 (Mon voisin Totoro).
+- **Off-topic queries** (`OFF_TOPIC_QUERIES`: « xxx », « xxx.com », « empire waist ») out of
+  every pool and of « impressions en jeu », listed « hors sujet (exclues) ».
+- **Re-read ~18–25 Dec** in `topQueries`: CTR of Twilight / Billie / Charlie / Conjuring
+  fiches and of Totoro; `refusals.synopsis` should no longer show « vocabulaire
+  navigationnel » on clean drafts; the headline figure without the two off-topic queries.
+
 ## Open work (2026-11-27) — fiches : versions, description, FAQ, URL encodées
 Local branch (worktree), not pushed. Approved by Xavier on 27 Nov 2026.
 - « Autres versions et suites » on fiches (classic + V3, games included) from EXPERT
