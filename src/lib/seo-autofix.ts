@@ -205,6 +205,85 @@ export function isJunkQuery(query: string): boolean {
   return JUNK_MARKERS.some((m) => n.includes(m))
 }
 
+// Non-family queries that happen to land on a fiche whose title they spell —
+// « xxx » (and « xxx.com ») on « xXx » (2002), « empire waist » (a dress cut)
+// on « Empire Waist » (2024). Nobody searching them wants an age verdict, so
+// they are never a target and never count in the headline « impressions en
+// jeu »: on 4 Dec 2026 they were 3,307 of its 7,376 impressions. Exact
+// normalized queries only (normalize()), so « xxx film age » stays a target.
+// Listed in the email and cron_logs as « hors sujet (exclues) ».
+export const OFF_TOPIC_QUERIES: ReadonlySet<string> = new Set(["xxx", "xxx com", "empire waist"])
+
+export function isOffTopicQuery(query: string): boolean {
+  return OFF_TOPIC_QUERIES.has(normalize(query))
+}
+
+export interface OffTopicExclusion {
+  query: string
+  /** Impressions summed over every page the query landed on. */
+  impressions: number
+}
+
+/**
+ * Splits rows into the family-relevant ones (order kept) and the off-topic
+ * queries, aggregated per normalized query, most impressions first.
+ */
+export function splitOffTopicQueries<T extends { query: string; impressions: number }>(
+  rows: T[],
+): { kept: T[]; excluded: OffTopicExclusion[] } {
+  const kept: T[] = []
+  const byQuery = new Map<string, OffTopicExclusion>()
+  for (const row of rows) {
+    if (!isOffTopicQuery(row.query)) {
+      kept.push(row)
+      continue
+    }
+    const key = normalize(row.query)
+    const prev = byQuery.get(key)
+    if (prev) prev.impressions += row.impressions
+    else byQuery.set(key, { query: row.query, impressions: row.impressions })
+  }
+  const excluded = [...byQuery.values()].sort((a, b) => b.impressions - a.impressions)
+  return { kept, excluded }
+}
+
+// The SAME idea applied to the model's PROSE needs a different list. JUNK_MARKERS
+// is a substring match tuned for queries; on a synopsis it refused a clean Mario
+// Kart 8 Deluxe draft (4 Dec 2026) for « en local ou en ligne ». In prose only
+// piracy/navigational wording counts, as whole words (normalized: accent- and
+// case-insensitive): plain « en ligne », « complet », « gratuit » (a free-to-play
+// game) pass.
+const NAVIGATIONAL_PROSE_MARKERS = [
+  "streaming", "telecharger", "torrent", "torrents", "vostfr", "vf", "ddl", "uptobox",
+  "voir en ligne", "regarder en ligne",
+]
+const NAVIGATIONAL_PROSE_PATTERNS = [/\b(?:voir|regarder) (?:\w+ )?gratuit\w*/]
+
+/** Piracy / navigational wording in a model-written synopsis (not a query). */
+export function hasNavigationalWording(text: string): boolean {
+  const n = normalize(text)
+  const padded = ` ${n} `
+  return (
+    NAVIGATIONAL_PROSE_MARKERS.some((m) => padded.includes(` ${m} `)) ||
+    NAVIGATIONAL_PROSE_PATTERNS.some((re) => re.test(n))
+  )
+}
+
+/**
+ * The query without bare release years (« pilya 2004 » → « pilya »), for the
+ * SYNOPSIS lever only: the year already sits in the meta description and the
+ * quick answer (« Pilya (2004) : conseillé dès… »), so a synopsis needn't
+ * repeat it — and requiring it made the guard refuse clean drafts « mot-clé
+ * toujours absent », then re-attempt the fiche every week. The title lever
+ * keeps the year (it decides the homonym case).
+ */
+export function synopsisQuery(query: string): string {
+  return query
+    .split(/\s+/)
+    .filter((t) => !/^(?:18|19|20)\d{2}$/.test(t))
+    .join(" ")
+}
+
 export interface NeighborSignals {
   genres: string[]
   topics: string[]
@@ -676,7 +755,7 @@ export function synopsisStuffingReason(query: string, title: string, text: strin
 export function rewriteRejection(query: string, title: string, before: string | null, after: string): string | null {
   if (!after) return "réponse vide"
   if (after.length > SYNOPSIS_MAX) return "trop long"
-  if (isJunkQuery(after)) return "vocabulaire navigationnel"
+  if (hasNavigationalWording(after)) return "vocabulaire navigationnel"
   const stuffing = synopsisStuffingReason(query, title, after)
   if (stuffing) return stuffing
   // An age keyword dropped mid-clause reads as a fact about the characters.
@@ -686,7 +765,7 @@ export function rewriteRejection(query: string, title: string, before: string | 
   // plot and never repeats its own title, so requiring "toy story" inside the
   // synopsis text rejected every legitimate draft — the second reason the
   // agent's rewrites always came back "échouée/refusée".
-  if (!keywordPresent(query, title, after)) return "mot-clé toujours absent"
+  if (!keywordPresent(synopsisQuery(query), title, after)) return "mot-clé toujours absent"
   // Don't let the model gut the description.
   if (before && after.length < before.length * 0.5) return "synopsis amputé"
   return null
@@ -735,9 +814,13 @@ export type SeoTitleDecision =
  * ranking keyword is no longer required.
  *
  * - `titleNeedsKeyword` false → the display title already answers the query.
+ * - Long names (4 Dec 2026): « — âge : dès N ans », then « — âge dès N ans »
+ *   when the full form exceeds MAX_TITLE (buildCanonicalSeoTitle).
  * - A stored title already canonical for the current age (and year, for a
- *   homonym) is left alone, whoever wrote it.
- * - Canonical form over MAX_TITLE → « too-long »: the field is left as it is
+ *   homonym) is left alone, whoever wrote it, in any of the three forms. The
+ *   legacy « <T> — dès N ans » (no « âge ») is not canonical and is upgraded,
+ *   within the MAX_TITLE_REWRITES cap.
+ * - Not even the shortest form fits MAX_TITLE → « too-long »: the field is left as it is
  *   (null on a fresh fiche); the render path's buildFicheTitle handles long
  *   names better than a clipped override would.
  * - `capReached` → deferred to next week (12 writes per run).
@@ -824,6 +907,8 @@ export async function runSeoAutofix(
   let skippedNonMedia = 0
   const byTarget = new Map<string, { id: string; query: string; position: number; opportunity: number }>()
   for (const q of striking) {
+    // Never a target (runSeoStrikingDistance already drops them; belt and braces).
+    if (isOffTopicQuery(q.query)) continue
     const routeId = pageRouteId(q.page)
     const parsed = routeId ? parseMediaRouteId(routeId) : { type: null, id: "" }
     if (!routeId || !parsed.type || !parsed.id) {
@@ -884,7 +969,7 @@ export async function runSeoAutofix(
       synopsis = "not-enriched"
     } else if (isJunkQuery(t.query)) {
       synopsis = "flagged-junk"
-    } else if (keywordPresent(t.query, item.title, item.synopsisFr)) {
+    } else if (keywordPresent(synopsisQuery(t.query), item.title, item.synopsisFr)) {
       synopsis = "covered"
     } else if (dryRun) {
       synopsis = "would-rewrite"
@@ -1086,7 +1171,7 @@ const SEO_TITLE_LABEL: Record<SeoActionTarget["seoTitle"], string> = {
   "deferred-cap": "titre SEO reporté (plafond atteint)",
   "not-enriched": "fiche non enrichie — titre ignoré",
   "refused": "titre SEO refusé — balise inchangée",
-  "too-long": "titre trop long pour la forme canonique — balise par défaut conservée",
+  "too-long": "titre trop long même pour la forme canonique courte — balise par défaut conservée",
   "n/a": "",
 }
 

@@ -83,16 +83,25 @@ export async function GET(req: NextRequest) {
       emailed = true
     }
 
+    const offTopic = result.offTopicExcluded ?? []
+    const offTopicNote =
+      offTopic.length > 0
+        ? ` (hors sujet exclues : ${offTopic.length} requête(s), ${offTopic.reduce((s, q) => s + q.impressions, 0)} impressions)`
+        : ""
+
     await logCronRun({
       task: "seo-striking-distance",
       status: modelHealth.degraded ? "partial" : "success",
-      summary: `${modelHealth.degraded ? `réécritures de synopsis en échec : ${modelHealth.failed}/${modelHealth.attempted} — modèle indisponible ? · ` : ""}${result.totalStriking} requêtes striking-distance · ${result.totalImpressionsAtStake} impressions en jeu${dryRun ? " · simulation" : ` · ${autofix.targetsExamined} fiches examinées, ${autofix.linksCreated} liens, ${autofix.synopsesRewritten} synopsis, ${autofix.titlesSet} titres, ${autofix.saturated} déjà optimisées`}${emailed ? " · email envoyé" : ""}`,
+      summary: `${modelHealth.degraded ? `réécritures de synopsis en échec : ${modelHealth.failed}/${modelHealth.attempted} — modèle indisponible ? · ` : ""}${result.totalStriking} requêtes striking-distance · ${result.totalImpressionsAtStake} impressions en jeu${offTopicNote}${dryRun ? " · simulation" : ` · ${autofix.targetsExamined} fiches examinées, ${autofix.linksCreated} liens, ${autofix.synopsesRewritten} synopsis, ${autofix.titlesSet} titres, ${autofix.saturated} déjà optimisées`}${emailed ? " · email envoyé" : ""}`,
       details: {
         configured: true,
         strikingCount: result.strikingQueries.length,
         totalStriking: result.totalStriking,
         actionableCount: result.actionableQueries.length,
         totalImpressionsAtStake: result.totalImpressionsAtStake,
+        // « Hors sujet (exclues) »: non-family queries (OFF_TOPIC_QUERIES),
+        // never targeted and not counted in totalImpressionsAtStake.
+        offTopicExcluded: result.offTopicExcluded ?? [],
         range: result.range,
         emailed,
         dryRun,
@@ -135,6 +144,7 @@ export async function GET(req: NextRequest) {
       totalStriking: result.totalStriking,
       actionableCount: result.actionableQueries.length,
       totalImpressionsAtStake: result.totalImpressionsAtStake,
+      offTopicExcluded: result.offTopicExcluded ?? [],
       range: result.range,
       emailed,
       dryRun,

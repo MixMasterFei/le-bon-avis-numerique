@@ -6,6 +6,7 @@
 
 import { querySearchAnalytics, gscDateRange, isGscConfigured } from "./gsc"
 import { withVerdict } from "./agent-verdict"
+import { splitOffTopicQueries, type OffTopicExclusion } from "./seo-autofix"
 
 export interface StrikingQuery {
   query: string
@@ -29,7 +30,14 @@ export interface SeoStrikingResult {
   actionableQueries: StrikingQuery[]
   /** Number of queries matching the striking-distance filter, before any cap. */
   totalStriking: number
+  /** Impressions of the reported top queries — off-topic queries excluded. */
   totalImpressionsAtStake: number
+  /**
+   * Non-family queries (OFF_TOPIC_QUERIES in seo-autofix.ts) removed from
+   * every pool above and from the headline figure, with their impressions —
+   * reported « hors sujet (exclues) », never targeted.
+   */
+  offTopicExcluded: OffTopicExclusion[]
   report: string
 }
 
@@ -77,6 +85,7 @@ function buildReport(
   striking: StrikingQuery[],
   range: { startDate: string; endDate: string },
   totalImpressionsAtStake: number,
+  offTopic: OffTopicExclusion[] = [],
 ): string {
   const lines: string[] = [
     "# SEO — Requêtes à portée de page 1 (striking distance)",
@@ -85,7 +94,19 @@ function buildReport(
     "",
   ]
 
+  const offTopicLines =
+    offTopic.length > 0
+      ? [
+          "## Hors sujet (exclues)",
+          "",
+          "Requêtes sans intention famille, jamais ciblées et hors du total d'impressions en jeu :",
+          ...offTopic.map((q) => `- « ${q.query} » — ${q.impressions} impressions`),
+          "",
+        ]
+      : []
+
   if (striking.length === 0) {
+    lines.push(...offTopicLines)
     lines.push(
       "Aucune requête en position 8–20 avec assez d'impressions sur la période.",
       "C'est normal sur un site jeune : le volume d'impressions est encore faible.",
@@ -101,6 +122,7 @@ function buildReport(
     `- ~${totalImpressionsAtStake} impressions/mois en jeu sur ces requêtes.`,
     "- Priorise les premières du tableau : meilleur ratio impressions × proximité du top 10.",
     "",
+    ...offTopicLines,
     "## Opportunités priorisées",
     "",
   )
@@ -139,6 +161,7 @@ export async function runSeoStrikingDistance(opts: { minImpressions?: number } =
       actionableQueries: [],
       totalStriking: 0,
       totalImpressionsAtStake: 0,
+      offTopicExcluded: [],
       report: "GSC non configuré (variables d'environnement OAuth manquantes).",
     }
   }
@@ -152,7 +175,7 @@ export async function runSeoStrikingDistance(opts: { minImpressions?: number } =
   })
 
   const floor = opts.minImpressions ?? MIN_IMPRESSIONS
-  const ranked: StrikingQuery[] = rows
+  const allRanked: StrikingQuery[] = rows
     .filter((r) => r.position >= POSITION_MIN && r.position <= POSITION_MAX && r.impressions >= floor && r.keys.length >= 2)
     .map((r) => ({
       query: r.keys[0],
@@ -165,6 +188,9 @@ export async function runSeoStrikingDistance(opts: { minImpressions?: number } =
       opportunity: r.impressions * ((21 - r.position) / 21),
     }))
     .sort((a, b) => b.opportunity - a.opportunity)
+  // Non-family queries out BEFORE the caps, so the top 25 and the agent's
+  // pool refill with real ones, and the headline figure only counts these.
+  const { kept: ranked, excluded: offTopicExcluded } = splitOffTopicQueries(allRanked)
 
   const striking = ranked.slice(0, MAX_REPORTED)
   const actionable = ranked.slice(0, MAX_ACTIONABLE)
@@ -178,7 +204,8 @@ export async function runSeoStrikingDistance(opts: { minImpressions?: number } =
     actionableQueries: actionable,
     totalStriking: ranked.length,
     totalImpressionsAtStake,
-    report: buildReport(striking, range, totalImpressionsAtStake),
+    offTopicExcluded,
+    report: buildReport(striking, range, totalImpressionsAtStake, offTopicExcluded),
   }
 }
 
