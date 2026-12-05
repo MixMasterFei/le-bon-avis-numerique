@@ -502,6 +502,7 @@ Sois precis et base ton analyse sur les informations fournies ET ta connaissance
 REGLES DE LONGUEUR (OBLIGATOIRE):
 - synopsis: 2-3 phrases, MAXIMUM 400 caracteres. Pas de resume exhaustif de l'intrigue.
 - whatParentsNeedToKnow: exactement 3 a 5 points, chaque point = 1 phrase courte (max 120 caracteres)
+- whatParentsNeedToKnow parle UNIQUEMENT de l'oeuvre (contenu, themes, points d'attention). Ne parle JAMAIS de ton analyse elle-meme : pas de "age provisoire", "scores estimes", "contenu non verifie", "faute d'informations", "a partir du synopsis". Ton incertitude va UNIQUEMENT dans confidence et confidenceReasons. Si tu sais peu de choses, donne moins de points mais seulement sur l'oeuvre.
 - confidenceReasons: max 2 raisons courtes (10 mots max chacune), tableau vide si confidence >= 0.7
 - tags: 3-8 tags de la liste ci-dessus, pas de texte libre
 
@@ -537,6 +538,31 @@ export function buildEnrichmentMessages(item: EnrichmentPromptItem, tmdbKeywords
     { role: "system" as const, content: ENRICHMENT_SYSTEM_PROMPT },
     { role: "user" as const, content: buildEnrichmentPrompt(item, tmdbKeywords) },
   ]
+}
+
+/**
+ * A parents' note that talks about the analysis instead of the work
+ * (« L'âge et les scores sont provisoires… », « estimés à partir du synopsis »).
+ * gpt-6.1-terra wrote these on 6 of its first 14 production fiches (5 Dec
+ * 2026; the old model never did) — they are public text that contradicts a
+ * fiche shown as analysed. Uncertainty belongs in `confidence` only.
+ */
+const SELF_REFERENTIAL_NOTE_PATTERNS: RegExp[] = [
+  /\bprovisoires?\b/,
+  /\b(?:non|pas|ne sont pas|n'est pas) (?:verifie|confirme)e?s?\b/,
+  /\bestime(?:e|s|es)? (?:a partir|d'apres) (?:du|de la|des) (?:synopsis|resume|informations?)\b/,
+  /\b(?:les |l')?(?:age|scores?|niveaux?)\b.*\b(?:sont|est) estime(?:e|s|es)?\b/,
+  /\bfaute d'(?:informations?|details?)\b/,
+  /\bsont estime(?:e|s|es)?\.?$/,
+]
+
+export function isSelfReferentialNote(note: string): boolean {
+  const n = note
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[’`]/g, "'")
+    .toLowerCase()
+  return SELF_REFERENTIAL_NOTE_PATTERNS.some((re) => re.test(n))
 }
 
 /**
@@ -579,6 +605,7 @@ export function parseEnrichmentResponse(
   }
   if (Array.isArray(parsed.whatParentsNeedToKnow)) {
     parsed.whatParentsNeedToKnow = parsed.whatParentsNeedToKnow
+      .filter((tip: unknown): tip is string => typeof tip === "string" && !isSelfReferentialNote(tip))
       .slice(0, 5)
       .map((tip: string) => (tip.length > 150 ? tip.slice(0, 147) + "..." : tip))
   }
