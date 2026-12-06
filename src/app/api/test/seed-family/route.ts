@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { hash } from "bcryptjs"
+import { compare, hash } from "bcryptjs"
 import { prisma } from "@/lib/prisma"
 
 // Dev-only seed route. Guarded by NODE_ENV so it cannot run in production.
@@ -36,18 +36,30 @@ export async function POST() {
     return NextResponse.json({ error: "Not Found" }, { status: 404 })
   }
 
-  const passwordHash = await hash(TEST_PASSWORD, 10)
+  // The session version is an HMAC over the password hash (src/lib/auth-session.ts),
+  // so rewriting the hash signs the test user out everywhere. bcrypt salts each
+  // hash, so re-hashing on every call let one spec's seed sign out a parallel
+  // spec mid-login. Only (re)write the hash when it no longer matches.
+  const existing = await prisma.user.findUnique({
+    where: { email: TEST_EMAIL },
+    select: { password: true },
+  })
+  // A user created by a concurrent first seed already holds a valid hash for the
+  // same password: only an existing, mismatching hash is rewritten.
+  const passwordStale =
+    !!existing && !(existing.password && (await compare(TEST_PASSWORD, existing.password)))
+  const passwordHash = passwordStale ? await hash(TEST_PASSWORD, 10) : null
   const user = await prisma.user.upsert({
     where: { email: TEST_EMAIL },
     create: {
       email: TEST_EMAIL,
       name: "Famille Test",
-      password: passwordHash,
+      password: passwordHash ?? (await hash(TEST_PASSWORD, 10)),
       emailVerified: new Date(),
       onboardingCompleted: true,
     },
     update: {
-      password: passwordHash,
+      ...(passwordHash && { password: passwordHash }),
       emailVerified: new Date(),
     },
   })
