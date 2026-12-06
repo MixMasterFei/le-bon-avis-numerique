@@ -16,6 +16,10 @@
 import { cache } from "react"
 import { prisma } from "@/lib/prisma"
 import { ageSentenceLabel } from "@/lib/age-label"
+import { workNameKey } from "@/lib/work-name"
+
+// Moved to the Prisma-free `work-name.ts` (client listings use it too).
+export { workNameKey }
 
 export const EDITORIAL_CLUSTER_REASON = "editorial_cluster"
 export const MAX_VERSIONS = 8
@@ -39,21 +43,6 @@ function yearOf(date: Date | string | null): number | null {
   if (!date) return null
   const year = typeof date === "string" ? Number(date.slice(0, 4)) : date.getUTCFullYear()
   return Number.isInteger(year) && year >= 1870 && year <= 2100 ? year : null
-}
-
-/**
- * Compares two display names as the same name: case, accents, punctuation and
- * a trailing parenthetical (« Scrooge (Un Conte De Noël) ») don't count.
- * « Beetlejuice Beetlejuice » or « Conjuring 2 : Le Cas Enfield » do.
- */
-export function workNameKey(title: string): string {
-  return title
-    .replace(/\s*\([^)]*\)\s*$/, "")
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim()
 }
 
 /** « Scrooge (1970) · Dès 8 ans » — the age is never left blank (0 = « Tous publics »). */

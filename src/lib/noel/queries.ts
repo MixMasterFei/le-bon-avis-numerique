@@ -1,12 +1,14 @@
 import { prisma } from "@/lib/prisma"
 import { withPrismaRetry } from "@/lib/prisma-retry"
 import { NON_POSTER_URLS } from "@/lib/media-route"
-import { isChristmasThemed } from "@/lib/seasonal"
 import { guideKeyForTitle } from "@/lib/game-guides"
 import { isGuideReleased } from "@/lib/game-guide-flag"
 import { getCinemaMovies } from "@/lib/cinema"
+import { avantPremiereLabel } from "@/lib/cinema-policy"
+import { getMovieReleaseDates } from "@/lib/tmdb"
 import { hasInGamePurchases } from "@/lib/game-practical-sheet"
 import { CHRISTMAS_GUARD_SELECT, isChristmasFamilySafe } from "./family-safe"
+import { selectChristmasFilms } from "./see-all"
 import {
   NOEL_AGE_BANDS,
   dropAddOns,
@@ -50,6 +52,8 @@ export interface NoelCard {
   guideKey: string | null
   /** Games: in-game purchases are signalled (fact or PEGI descriptor). */
   inGamePurchases: boolean
+  /** Cinema: « Avant-première · sortie le 9 décembre » for a film not yet released in France. */
+  releaseNote?: string | null
 }
 
 // Accent variants: Postgres ILIKE does not fold « ë ». The prefilter only
@@ -75,73 +79,106 @@ export const NOEL_GAMES_PER_BAND = 10
 /** Nintendo Switch launch: the oldest generation still sold in shops. */
 export const GIFT_RELEASE_FLOOR = new Date("2017-01-01T00:00:00Z")
 
-/** Films de Noël, enrichis, rangés par tranche d'âge. */
 /** A guide link only for a released guide — never a link to a 404. */
 function releasedGuideKey(title: string): string | null {
   const key = guideKeyForTitle(title)
   return key && isGuideReleased(key) ? key : null
 }
 
+function christmasFilmsQuery(maxAge: number, now: Date) {
+  return {
+    where: {
+      type: "MOVIE" as const,
+      isEnriched: true,
+      posterUrl: { not: null, notIn: [...NON_POSTER_URLS] },
+      expertAgeRec: { not: null, lte: maxAge },
+      releaseDate: { lte: now },
+      // « Piège de cristal » happens at Christmas; it is not a « film de
+      // Noël en famille ».
+      NOT: { genres: { hasSome: [...NOEL_FILM_EXCLUDED_GENRES] } },
+      // Vote floor: keeps a 3-vote TV movie from outranking the classics.
+      tmdbVoteCount: { gte: 50 },
+      OR: [
+        { topics: { hasSome: ["Noël", "noel"] } },
+        ...CHRISTMAS_TITLE_TOKENS.map((t) => ({ title: { contains: t, mode: "insensitive" as const } })),
+      ],
+    },
+    select: {
+      id: true,
+      title: true,
+      posterUrl: true,
+      releaseDate: true,
+      expertAgeRec: true,
+      officialRating: true,
+      tmdbRating: true,
+      tmdbVoteCount: true,
+      ...CHRISTMAS_GUARD_SELECT,
+    },
+    take: 600,
+  }
+}
+
+interface ChristmasFilmRecord {
+  id: string
+  title: string
+  posterUrl: string | null
+  releaseDate: Date | null
+  expertAgeRec: number | null
+  officialRating: string | null
+}
+
+function christmasFilmCard(r: ChristmasFilmRecord, homonyms: Set<string>): NoelCard {
+  return {
+    id: r.id,
+    type: "MOVIE",
+    title: r.title,
+    disambiguationYear: needsYear(r.title, homonyms) ? (r.releaseDate?.getFullYear() ?? null) : null,
+    posterUrl: r.posterUrl,
+    expertAgeRec: r.expertAgeRec!,
+    officialRating: r.officialRating,
+    platforms: [],
+    guideKey: null,
+    inGamePurchases: false,
+  }
+}
+
+/** Films de Noël, enrichis, passés au garde-fou, rangés par tranche d'âge. */
 export async function fetchChristmasFilmsByBand(now: Date = new Date()): Promise<BandGroup<NoelCard>[]> {
-  const rows = await withPrismaRetry(() =>
-    prisma.mediaItem.findMany({
-      where: {
-        type: "MOVIE",
-        isEnriched: true,
-        posterUrl: { not: null, notIn: [...NON_POSTER_URLS] },
-        expertAgeRec: { not: null, lte: OLDEST },
-        releaseDate: { lte: now },
-        // « Piège de cristal » happens at Christmas; it is not a « film de
-        // Noël en famille ». Same exclusions as the « Voir tout » link.
-        NOT: { genres: { hasSome: [...NOEL_FILM_EXCLUDED_GENRES] } },
-        // Vote floor: keeps a 3-vote TV movie from outranking the classics.
-        tmdbVoteCount: { gte: 50 },
-        OR: [
-          { topics: { hasSome: ["Noël", "noel"] } },
-          ...CHRISTMAS_TITLE_TOKENS.map((t) => ({ title: { contains: t, mode: "insensitive" as const } })),
-        ],
-      },
-      select: {
-        id: true,
-        title: true,
-        posterUrl: true,
-        releaseDate: true,
-        expertAgeRec: true,
-        officialRating: true,
-        tmdbRating: true,
-        tmdbVoteCount: true,
-        ...CHRISTMAS_GUARD_SELECT,
-      },
-      take: 600,
-    }),
-  )
+  const rows = await withPrismaRetry(() => prisma.mediaItem.findMany(christmasFilmsQuery(OLDEST, now)))
 
-  const ranked = rows
-    .filter((r) => isChristmasThemed(r) && isChristmasFamilySafe(r))
-    .map((r) => ({ ...r, score: weightedRating(r.tmdbRating, r.tmdbVoteCount, 200, 6.5) }))
-    .sort((a, b) => b.score - a.score)
-
+  const ranked = selectChristmasFilms(rows, OLDEST)
   const groups = groupByBand(ranked, (r) => r.expertAgeRec, NOEL_FILMS_PER_BAND)
-  const shown = groups.flatMap((g) => g.items)
-  const homonyms = homonymTitles(shown)
+  const homonyms = homonymTitles(groups.flatMap((g) => g.items))
 
   return groups.map(({ band, items }) => ({
     band,
-    items: items.map(
-      (r): NoelCard => ({
-        id: r.id,
-        type: "MOVIE",
-        title: r.title,
-        disambiguationYear: needsYear(r.title, homonyms) ? (r.releaseDate?.getFullYear() ?? null) : null,
-        posterUrl: r.posterUrl,
-        expertAgeRec: r.expertAgeRec!,
-        officialRating: r.officialRating,
-        platforms: [],
-        guideKey: null,
-        inGamePurchases: false,
-      }),
-    ),
+    items: items.map((r) => christmasFilmCard(r, homonyms)),
   }))
+}
+
+/**
+ * A « Voir tout » list: `unavailable` when the catalogue or the guard's data
+ * could not be read — the page then says so calmly and lists nothing, never
+ * an unguarded list.
+ */
+export type NoelListResult = { status: "ok"; items: NoelCard[] } | { status: "unavailable" }
+
+/**
+ * Every Christmas film up to `maxAge` (never past the films page's oldest
+ * band), guarded and ranked — the « Tous les films de Noël de cet âge » page.
+ * Same query and the same rule as the films page, without the per-band cap.
+ */
+export async function fetchAllChristmasFilms(maxAge: number, now: Date = new Date()): Promise<NoelListResult> {
+  const cap = Math.min(maxAge, OLDEST)
+  try {
+    const rows = await withPrismaRetry(() => prisma.mediaItem.findMany(christmasFilmsQuery(cap, now)))
+    const ranked = selectChristmasFilms(rows, cap)
+    const homonyms = homonymTitles(ranked)
+    return { status: "ok", items: ranked.map((r) => christmasFilmCard(r, homonyms)) }
+  } catch (err) {
+    console.error("[noel] fetchAllChristmasFilms failed", err)
+    return { status: "unavailable" }
+  }
 }
 
 /** Jeux vidéo à offrir : jeux enrichis, classés PEGI, sur une console actuelle. */
@@ -227,18 +264,23 @@ export async function fetchGiftGamesByBand(now: Date = new Date()): Promise<Band
 export const NOEL_CINEMA_MAX_AGE = 10
 
 /**
- * Films en salle pour les vacances : fiche vérifiée, âge ≤ 10 ans, passés au
- * garde-fou de Noël. The cinema rows carry no warnings, so the guard's fields
- * are read for the candidates. Never throws; when they cannot be read the
- * list is empty — never unguarded.
+ * Films en salle pour les vacances : fiche vérifiée, âge ≤ `maxAge` (never
+ * above NOEL_CINEMA_MAX_AGE), passés au garde-fou de Noël. The cinema rows
+ * carry no warnings, so the guard's fields are read for the candidates.
+ * Never throws; when they cannot be read the result is `unavailable` — never
+ * an unguarded list. Guard before the limit, so the next film fills a slot.
  */
-export async function fetchHolidayCinemaPicks(limit = 10): Promise<NoelCard[]> {
+export async function fetchHolidayCinema(
+  maxAge: number = NOEL_CINEMA_MAX_AGE,
+  limit: number = Number.POSITIVE_INFINITY,
+): Promise<NoelListResult> {
+  const cap = Math.min(maxAge, NOEL_CINEMA_MAX_AGE)
   let movies: Awaited<ReturnType<typeof getCinemaMovies>> = []
   let safeIds: Set<string>
   try {
-    movies = await getCinemaMovies({ maxAge: NOEL_CINEMA_MAX_AGE })
+    movies = await getCinemaMovies({ maxAge: cap })
     const candidateIds = movies.filter((m) => m.inDatabase && !m.isProvisional).map((m) => m.id)
-    if (candidateIds.length === 0) return []
+    if (candidateIds.length === 0) return { status: "ok", items: [] }
     const rows = await withPrismaRetry(() =>
       prisma.mediaItem.findMany({
         where: { id: { in: candidateIds } },
@@ -246,20 +288,38 @@ export async function fetchHolidayCinemaPicks(limit = 10): Promise<NoelCard[]> {
       }),
     )
     safeIds = new Set(rows.filter((r) => isChristmasFamilySafe(r)).map((r) => r.id))
-  } catch {
-    return []
+  } catch (err) {
+    console.error("[noel] fetchHolidayCinema failed", err)
+    return { status: "unavailable" }
   }
   const guarded = movies.filter((m) => safeIds.has(m.id))
-  return familyCinemaPicks(guarded, NOEL_CINEMA_MAX_AGE, limit).map((m) => ({
-    id: m.id,
-    type: "MOVIE" as const,
-    title: m.title,
-    disambiguationYear: null,
-    posterUrl: m.posterUrl,
-    expertAgeRec: m.expertAgeRec!,
-    officialRating: null,
-    platforms: [],
-    guideKey: null,
-    inGamePurchases: false,
-  }))
+  const picks = familyCinemaPicks(guarded, cap, limit)
+  // French theatrical date per film shown (cached 1 h). A failed lookup only
+  // loses the date: the label then falls back to « En avant-première ».
+  const releaseDates = await Promise.all(
+    picks.map((m) => getMovieReleaseDates(m.tmdbId).catch(() => null)),
+  )
+  const now = new Date()
+  return {
+    status: "ok",
+    items: picks.map((m, i) => ({
+      id: m.id,
+      type: "MOVIE" as const,
+      title: m.title,
+      disambiguationYear: null,
+      posterUrl: m.posterUrl,
+      expertAgeRec: m.expertAgeRec!,
+      officialRating: null,
+      platforms: [],
+      guideKey: null,
+      inGamePurchases: false,
+      releaseNote: avantPremiereLabel({ nowPlayingReleaseDate: m.releaseDate, frReleaseDates: releaseDates[i] }, now),
+    })),
+  }
+}
+
+/** The /noel hub's picks. Never throws; empty when the list is unavailable. */
+export async function fetchHolidayCinemaPicks(limit = 10): Promise<NoelCard[]> {
+  const result = await fetchHolidayCinema(NOEL_CINEMA_MAX_AGE, limit)
+  return result.status === "ok" ? result.items : []
 }

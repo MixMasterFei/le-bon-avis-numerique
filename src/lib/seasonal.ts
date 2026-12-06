@@ -16,8 +16,8 @@
 
 export interface SeasonalCandidate {
   title?: string | null
-  genres?: string[] | null
-  topics?: string[] | null
+  genres?: readonly string[] | null
+  topics?: readonly string[] | null
 }
 
 const CHRISTMAS =

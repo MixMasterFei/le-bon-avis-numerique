@@ -131,6 +131,11 @@ function NoelCardView({ item }: { item: NoelCard }) {
           </span>
         )}
       </div>
+      {item.releaseNote && (
+        <p className="mt-1 text-xs font-semibold" style={{ color: p.accent }}>
+          {item.releaseNote}
+        </p>
+      )}
       {item.platforms.length > 0 && (
         <p className="mt-1 text-xs" style={{ color: p.ink2 }}>
           {item.platforms.join(" · ")}

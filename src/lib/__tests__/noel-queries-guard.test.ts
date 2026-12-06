@@ -11,10 +11,14 @@ vi.mock("@/lib/prisma", () => db)
 vi.mock("@/lib/prisma-retry", () => ({ withPrismaRetry: <T,>(fn: () => Promise<T>) => fn() }))
 const cinema = vi.hoisted(() => ({ getCinemaMovies: vi.fn() }))
 vi.mock("@/lib/cinema", () => cinema)
+const tmdb = vi.hoisted(() => ({ getMovieReleaseDates: vi.fn() }))
+vi.mock("@/lib/tmdb", () => tmdb)
 
 import {
+  fetchAllChristmasFilms,
   fetchChristmasFilmsByBand,
   fetchGiftGamesByBand,
+  fetchHolidayCinema,
   fetchHolidayCinemaPicks,
   NOEL_CINEMA_MAX_AGE,
 } from "../noel/queries"
@@ -35,7 +39,10 @@ const SCROOGE_2026_METRICS = {
 
 const ids = (groups: { items: { id: string }[] }[]) => groups.flatMap((g) => g.items.map((i) => i.id))
 
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+  tmdb.getMovieReleaseDates.mockRejectedValue(new Error("no TMDB in tests"))
+})
 
 describe("fetchChristmasFilmsByBand", () => {
   const film = (id: string, title: string, contentMetrics: object, age = 8) => ({
@@ -139,5 +146,124 @@ describe("fetchHolidayCinemaPicks", () => {
     cinema.getCinemaMovies.mockResolvedValue([movie("asterix", 6)])
     db.prisma.mediaItem.findMany.mockRejectedValue(new Error("db down"))
     await expect(fetchHolidayCinemaPicks()).resolves.toEqual([])
+  })
+})
+
+// « Voir tout » pages (6 Dec 2026): the guarded routes that replaced the links
+// to /films?sort=cinema and /films/recherche?topics=Noël.
+describe("fetchAllChristmasFilms — « Tous les films de Noël de cet âge »", () => {
+  const film = (id: string, title: string, contentMetrics: object | null, age: number, votes = 500) => ({
+    id,
+    title,
+    posterUrl: "/p.jpg",
+    releaseDate: new Date("2020-12-01"),
+    expertAgeRec: age,
+    officialRating: null,
+    genres: ["Comédie"],
+    topics: ["Noël"],
+    isEnriched: true,
+    tmdbRating: 7,
+    tmdbVoteCount: votes,
+    contentMetrics,
+  })
+
+  it("guards every title before ranking, with no per-band cap, and stops at the asked age", async () => {
+    db.prisma.mediaItem.findMany.mockResolvedValue([
+      ...Array.from({ length: 15 }, (_, i) => film(`safe-${i}`, `Noël ${i}`, SAFE_METRICS, 6, 500 + i)),
+      film("violent-night", "Violent Night 2", VIOLENT_NIGHT_METRICS, 8, 9999),
+      film("scrooge-2026", "Scrooge", SCROOGE_2026_METRICS, 8, 9999),
+      film("neuf-ans", "Un Noël à neuf ans", SAFE_METRICS, 9),
+    ])
+    const result = await fetchAllChristmasFilms(8, new Date("2026-12-06"))
+    expect(result.status).toBe("ok")
+    const got = result.status === "ok" ? result.items.map((i) => i.id) : []
+    // 15 (more than the films page's 12 per band), best voted first; the
+    // guard's drops and the 9-year-old film are gone.
+    expect(got).toHaveLength(15)
+    expect(got[0]).toBe("safe-14")
+    expect(got).not.toContain("violent-night")
+    expect(got).not.toContain("scrooge-2026")
+    expect(got).not.toContain("neuf-ans")
+    expect(db.prisma.mediaItem.findMany.mock.calls[0][0].where.expertAgeRec).toEqual({ not: null, lte: 8 })
+  })
+
+  it("never reads past the films page's oldest band (14), whatever the URL asks", async () => {
+    db.prisma.mediaItem.findMany.mockResolvedValue([])
+    await fetchAllChristmasFilms(18)
+    expect(db.prisma.mediaItem.findMany.mock.calls[0][0].where.expertAgeRec).toEqual({ not: null, lte: 14 })
+  })
+
+  it("fails closed: unreadable catalogue ⇒ « unavailable », never an unguarded list", async () => {
+    db.prisma.mediaItem.findMany.mockRejectedValue(new Error("db down"))
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {})
+    await expect(fetchAllChristmasFilms(8)).resolves.toEqual({ status: "unavailable" })
+    spy.mockRestore()
+  })
+})
+
+describe("fetchHolidayCinema — the guarded « Au cinéma » page", () => {
+  const movie = (id: string, age: number, over: object = {}) => ({
+    id,
+    tmdbId: id.length,
+    title: id,
+    posterUrl: "/p.jpg",
+    releaseDate: "2026-11-20",
+    expertAgeRec: age,
+    inDatabase: true,
+    isProvisional: false,
+    ...over,
+  })
+  const safe = (id: string) => ({ id, genres: ["Animation"], topics: [], isEnriched: true, contentMetrics: SAFE_METRICS })
+
+  it("never asks the cinema for more than 10 ans, even when the page is asked for 16", async () => {
+    cinema.getCinemaMovies.mockResolvedValue([])
+    await fetchHolidayCinema(16)
+    expect(cinema.getCinemaMovies).toHaveBeenCalledWith({ maxAge: 10 })
+    await fetchHolidayCinema(6)
+    expect(cinema.getCinemaMovies).toHaveBeenLastCalledWith({ maxAge: 6 })
+  })
+
+  it("lists every guarded film (no limit) and drops the excluded ones", async () => {
+    cinema.getCinemaMovies.mockResolvedValue(
+      [...Array.from({ length: 12 }, (_, i) => movie(`film-${i}`, 6)), movie("violent-night", 8)],
+    )
+    db.prisma.mediaItem.findMany.mockResolvedValue([
+      ...Array.from({ length: 12 }, (_, i) => safe(`film-${i}`)),
+      { id: "violent-night", genres: ["Action"], topics: ["Noël"], isEnriched: true, contentMetrics: VIOLENT_NIGHT_METRICS },
+    ])
+    const result = await fetchHolidayCinema()
+    expect(result.status === "ok" ? result.items.map((i) => i.id) : null).toEqual(
+      Array.from({ length: 12 }, (_, i) => `film-${i}`),
+    )
+  })
+
+  it("fails closed: unreadable guard data ⇒ « unavailable »", async () => {
+    cinema.getCinemaMovies.mockResolvedValue([movie("asterix", 6)])
+    db.prisma.mediaItem.findMany.mockRejectedValue(new Error("db down"))
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {})
+    await expect(fetchHolidayCinema()).resolves.toEqual({ status: "unavailable" })
+    spy.mockRestore()
+  })
+
+  it("labels a film not yet released in France from its French theatrical date", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2026-12-06T12:00:00Z"))
+    // A Wildwood-like case: now_playing carries the US date, France opens on 9 Dec.
+    cinema.getCinemaMovies.mockResolvedValue([
+      movie("avant-premiere", 8, { releaseDate: "2026-10-23" }),
+      movie("en-salle", 6),
+    ])
+    db.prisma.mediaItem.findMany.mockResolvedValue([safe("avant-premiere"), safe("en-salle")])
+    tmdb.getMovieReleaseDates.mockImplementation(async (tmdbId: number) =>
+      tmdbId === "avant-premiere".length
+        ? { results: [{ iso_3166_1: "FR", release_dates: [{ release_date: "2026-12-09T00:00:00.000Z", type: 3 }] }] }
+        : { results: [{ iso_3166_1: "FR", release_dates: [{ release_date: "2026-11-20T00:00:00.000Z", type: 3 }] }] },
+    )
+    const result = await fetchHolidayCinema()
+    vi.useRealTimers()
+    expect(result.status === "ok" ? result.items.map((i) => [i.id, i.releaseNote]) : null).toEqual([
+      ["avant-premiere", "Avant-première · sortie le 9 décembre"],
+      ["en-salle", null],
+    ])
   })
 })

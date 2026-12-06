@@ -3,8 +3,9 @@ import type { Metadata } from "next"
 import { ChevronRight } from "lucide-react"
 import { APERCU_PALETTE } from "@/components/home-v2/apercuTheme"
 import { NoelBandNav, NoelBandSections } from "@/components/noel/NoelBandSections"
-import { fetchChristmasFilmsByBand, NOEL_FILM_EXCLUDED_GENRES } from "@/lib/noel/queries"
+import { fetchChristmasFilmsByBand } from "@/lib/noel/queries"
 import { NOEL_FILMS_PATH, noelCrossLinks } from "@/lib/noel/pages"
+import { NOEL_CINEMA_PATH, NOEL_FILMS_ALL_PATH, NOEL_FILMS_MAX_AGE, noelSeeAllHref } from "@/lib/noel/see-all"
 import { noelItemListJsonLd, noelBreadcrumbJsonLd, NOEL_BASE_URL } from "@/lib/noel/structured-data"
 
 // Same ISR window as the games pillar: ages move only when a fiche is
@@ -86,7 +87,8 @@ export default async function FilmsDeNoelPage() {
           groups={groups}
           emptyText="Pas encore de film vérifié dans cette tranche."
           seeAll={(band) => ({
-            href: `/films/recherche?topics=${encodeURIComponent("Noël")}&maxAge=${band.max}&excludeGenres=${NOEL_FILM_EXCLUDED_GENRES.join(",")}`,
+            // Guarded « Voir tout » page, never the generic catalogue (see-all.ts).
+            href: noelSeeAllHref(NOEL_FILMS_ALL_PATH, NOEL_FILMS_MAX_AGE, { age: band.max }),
             label: "Tous les films de Noël de cet âge",
           })}
         />
@@ -105,7 +107,7 @@ export default async function FilmsDeNoelPage() {
               </li>
             ))}
             <li>
-              <Link href="/films?sort=cinema" className="hover:opacity-70">
+              <Link href={NOEL_CINEMA_PATH} className="hover:opacity-70">
                 En ce moment au cinéma
               </Link>
             </li>

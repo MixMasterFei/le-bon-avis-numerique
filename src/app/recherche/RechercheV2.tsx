@@ -8,6 +8,7 @@ import { v2FontVars } from "@/components/home-redesign/fonts"
 import { Em } from "@/components/home-redesign/parts"
 import { RedesignCard, type RedesignCardMedia } from "@/components/home-redesign/RedesignCard"
 import { AdminVariantToggle } from "@/components/home-redesign/AdminVariantToggle"
+import { disambiguateHomonymCards } from "@/lib/work-name"
 
 type Tab = "all" | "movie" | "tv" | "game" | "book"
 
@@ -18,6 +19,7 @@ interface DbMediaItem {
   posterUrl: string | null
   expertAgeRec: number | null
   genres: string[]
+  releaseDate?: string | null
   contentMetrics?: {
     violence?: number | null
     sexNudity?: number | null
@@ -51,11 +53,13 @@ function RechercheV2Content() {
         const data = await res.json()
         const items: DbMediaItem[] = data.items || []
         setResults(
-          items
-            .filter(
+          // Same-name titles (Le Grinch 2000 / 2018) get their year appended.
+          disambiguateHomonymCards(
+            items.filter(
               (it): it is DbMediaItem & { type: "MOVIE" | "TV" | "GAME" } =>
                 it.type === "MOVIE" || it.type === "TV" || it.type === "GAME",
-            )
+            ),
+          )
             .map((it) => ({
               id: it.id,
               type: it.type,
