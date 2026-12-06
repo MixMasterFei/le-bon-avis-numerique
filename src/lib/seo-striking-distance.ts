@@ -4,9 +4,9 @@
 // and proposes the concrete on-page nudge to push it up. These are the
 // cheapest wins — you're already shown, you're just not clicked yet.
 
-import { querySearchAnalytics, gscDateRange, isGscConfigured } from "./gsc"
+import { querySearchAnalytics, gscDateRange, isGscConfigured, type GscRow } from "./gsc"
 import { withVerdict } from "./agent-verdict"
-import { splitOffTopicQueries, type OffTopicExclusion } from "./seo-autofix"
+import { isJunkQuery, isOffTopicQuery, splitOffTopicQueries, type OffTopicExclusion } from "./seo-autofix"
 
 export interface StrikingQuery {
   query: string
@@ -38,7 +38,95 @@ export interface SeoStrikingResult {
    * reported « hors sujet (exclues) », never targeted.
    */
   offTopicExcluded: OffTopicExclusion[]
+  /**
+   * Second pool (6 Dec 2026): pages ALREADY ranked in the top 8 that Google
+   * shows a lot and nobody clicks — see selectTopPositionPages. Title lever
+   * only (seo-autofix.ts, runTopPositionTitles).
+   */
+  topPositionPages: TopPositionPage[]
   report: string
+}
+
+/**
+ * A page already well placed (average position < TOP_POSITION_MAX) that gets
+ * few clicks. Aggregated per page over every non-off-topic query of the
+ * window: the <title> is one per page, so the page — not one query — is what
+ * the lever acts on.
+ */
+export interface TopPositionPage {
+  page: string
+  /** The page's most-shown query (a non-navigational one when it has any). */
+  query: string
+  /** Impression-weighted average position over the page's queries. */
+  position: number
+  impressions: number
+  clicks: number
+  /** clicks / impressions. */
+  ctr: number
+  /** How many queries were aggregated. */
+  queries: number
+}
+
+// « Déjà bien placées, peu cliquées » (approved by Xavier, 6 Dec 2026). Search
+// Console over six months: the biggest miss is not pos. 8–20 but pages already
+// on page 1 — Spider-Man: Brand New Day 202,396 impressions at 0.89 % CTR,
+// position 7.1, still on the old default <title>; L'Odyssée, with the
+// canonical seoTitle, gets 3.1 % at 5.7. The striking pool never reaches them.
+// Average position strictly below 8 — the striking pool starts at 8.
+export const TOP_POSITION_MAX = 8
+// Impressions over the run's window (28 days): enough for a CTR to mean something.
+export const TOP_POSITION_MIN_IMPRESSIONS = 1000
+// CTR strictly below 2 %: under what a page-1 result should earn.
+export const TOP_POSITION_MAX_CTR = 0.02
+// Pages examined per run, most impressions first. Each costs two DB reads and
+// no model call; the titles written stay inside the shared 12-titles cap.
+export const MAX_TOP_POSITION_PAGES = 30
+
+/**
+ * The « top positions, low CTR » pool, from the same query × page rows as the
+ * striking pool (no second Search Console call). Off-topic queries are dropped
+ * BEFORE aggregation, so a page carried by « xxx » doesn't qualify on those
+ * impressions. Rows past the GSC rowLimit (lowest clicks first) are missing;
+ * that only lowers a page's impressions and raises its CTR, i.e. errs on the
+ * side of leaving it out. Most impressions first, capped at maxPages.
+ */
+export function selectTopPositionPages(rows: GscRow[], maxPages = MAX_TOP_POSITION_PAGES): TopPositionPage[] {
+  const byPage = new Map<
+    string,
+    { impressions: number; clicks: number; weightedPos: number; queries: { query: string; impressions: number }[] }
+  >()
+  for (const r of rows) {
+    if (r.keys.length < 2) continue
+    const [query, page] = r.keys
+    if (isOffTopicQuery(query)) continue
+    const agg = byPage.get(page) ?? { impressions: 0, clicks: 0, weightedPos: 0, queries: [] }
+    agg.impressions += r.impressions
+    agg.clicks += r.clicks
+    agg.weightedPos += r.position * r.impressions
+    agg.queries.push({ query, impressions: r.impressions })
+    byPage.set(page, agg)
+  }
+  const pages: TopPositionPage[] = []
+  for (const [page, agg] of byPage) {
+    if (agg.impressions <= 0) continue
+    const position = agg.weightedPos / agg.impressions
+    const ctr = agg.clicks / agg.impressions
+    if (position >= TOP_POSITION_MAX) continue
+    if (agg.impressions < TOP_POSITION_MIN_IMPRESSIONS) continue
+    if (ctr >= TOP_POSITION_MAX_CTR) continue
+    const byShown = [...agg.queries].sort((a, b) => b.impressions - a.impressions)
+    const lead = byShown.find((q) => !isJunkQuery(q.query)) ?? byShown[0]
+    pages.push({
+      page,
+      query: lead.query,
+      position,
+      impressions: agg.impressions,
+      clicks: agg.clicks,
+      ctr,
+      queries: agg.queries.length,
+    })
+  }
+  return pages.sort((a, b) => b.impressions - a.impressions).slice(0, maxPages)
 }
 
 const POSITION_MIN = 8
@@ -162,6 +250,7 @@ export async function runSeoStrikingDistance(opts: { minImpressions?: number } =
       totalStriking: 0,
       totalImpressionsAtStake: 0,
       offTopicExcluded: [],
+      topPositionPages: [],
       report: "GSC non configuré (variables d'environnement OAuth manquantes).",
     }
   }
@@ -205,6 +294,7 @@ export async function runSeoStrikingDistance(opts: { minImpressions?: number } =
     totalStriking: ranked.length,
     totalImpressionsAtStake,
     offTopicExcluded,
+    topPositionPages: selectTopPositionPages(rows),
     report: buildReport(striking, range, totalImpressionsAtStake, offTopicExcluded),
   }
 }
