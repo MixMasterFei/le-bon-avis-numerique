@@ -88,7 +88,7 @@ Les enfants de cet âge acceptent d'échouer plusieurs fois et aiment comprendre
 
 - [Celeste](/media/game:628b20a5-9347-488a-9101-15605a787591) : une ascension exigeante, qui parle aussi d'anxiété.
 - [Outer Wilds](/media/game:6665dc0c-5533-454b-aa0d-31117dc1f8d6) : exploration spatiale et énigmes, avec une atmosphère parfois inquiétante.
-- [Dave the Diver](/media/game:f1db890c-27c0-48d8-a9a9-5d6406cb3fa6) : plongée sous-marine le jour, gestion d'un restaurant de sushis le soir.
+- [Slay the Spire](/media/game:86869b64-78dd-4e80-8a5d-551714764f48) : un jeu de cartes où l'on bâtit son paquet pour gravir une tour peuplée de monstres. Il demande de réfléchir à chaque tour, et chaque partie est différente.
 - [Psychonauts 2](/media/game:acbd76e1-be8d-4fad-a10b-175b1f9bd74f) : aventure dans l'esprit des personnages, avec de l'humour et quelques monstres. Il n'est pas sur Switch : vérifiez la console.
 
 ## 12 ans et plus : les grandes aventures

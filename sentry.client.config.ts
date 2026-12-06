@@ -6,13 +6,13 @@ Sentry.init({
   // Performance Monitoring — sample 10% of transactions in production
   tracesSampleRate: process.env.NODE_ENV === "production" ? 0.1 : 1.0,
 
-  // Session Replay — only when an error occurs. The random 1 % sample of all
-  // visits ran before any cookie choice; turned off on 6 Dec 2026 (Xavier).
+  // Session Replay — only when an error occurs (the random 1 % sample of all
+  // visits was turned off on 6 Dec 2026), and only with audience-measurement
+  // consent: the replay integration is NOT registered here, because its error
+  // buffer records the last minute of activity before any cookie choice.
+  // SentryReplayConsent (root layout) adds it after consent, stops it on refusal.
   replaysSessionSampleRate: 0,
   replaysOnErrorSampleRate: 1.0,
-  integrations: [
-    Sentry.replayIntegration(),
-  ],
 
   // Only send errors in production
   enabled: process.env.NODE_ENV === "production",
