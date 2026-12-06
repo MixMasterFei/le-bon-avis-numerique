@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { withPrismaRetry } from "@/lib/prisma-retry"
 import { publicMediaWhere } from "@/lib/media-route"
-import { matchMediaIdsByTitle } from "@/lib/search-normalize"
+import { searchMediaIdsByTitle } from "@/lib/search-normalize"
 import { Prisma } from "@prisma/client"
 
 // Unified media endpoint - fetches all types with filtering
@@ -24,9 +24,15 @@ export async function GET(request: NextRequest) {
 
   try {
     // Keep lookup failures inside the same fail-closed response as query failures.
+    // Nicknames (« gta ») are expanded, and a query that matches nothing is
+    // retried once with typo tolerance (« pat patrouile ») — flagged
+    // `match: "approx"` so the page can say the results are approximate.
     let searchIds: string[] | null = null
+    let approximate = false
     if (search && search.trim().length >= 1) {
-      searchIds = await matchMediaIdsByTitle(search, { limit: 200 })
+      const found = await searchMediaIdsByTitle(search, { limit: 200, fuzzy: true })
+      searchIds = found.ids
+      approximate = found.approximate
     }
     // Public gate: poster + quality floor (≥30) + no manga — the SAME bar as
     // the sitemap and category pages. This endpoint feeds user-facing surfaces
@@ -120,9 +126,9 @@ export async function GET(request: NextRequest) {
         orderBy = [{ expertAgeRec: "asc" }, { createdAt: "desc" }]
     }
 
-    // A title search must come back in RELEVANCE order — `matchMediaIdsByTitle`
-    // already ranked the ids (exact title, then prefix, then in-cinemas-now,
-    // then popularity). Falling through to the default `expertAgeRec asc` would
+    // A title search must come back in RELEVANCE order — `searchMediaIdsByTitle`
+    // already ranked the ids (exact title, then prefix, then word start, then
+    // inside a word; in-cinemas-now, then popularity within a tier). Falling through to the default `expertAgeRec asc` would
     // re-sort the matches by age, so searching "odyssée" listed whichever
     // Odyssée happens to suit the youngest audience first.
     //
@@ -198,6 +204,7 @@ export async function GET(request: NextRequest) {
     // CDN-cacheable — public catalogue data, no session reads (see /api/db/movies).
     return NextResponse.json({
       items: transformedItems,
+      ...(searchIds !== null ? { match: approximate ? "approx" : "exact" } : {}),
       pagination: {
         page,
         limit,

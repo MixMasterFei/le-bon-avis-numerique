@@ -6,7 +6,7 @@ import { GET } from "./route"
 const { findMany, count, match } = vi.hoisted(() => ({ findMany: vi.fn(), count: vi.fn(), match: vi.fn() }))
 vi.mock("@/lib/prisma", () => ({ prisma: { mediaItem: { findMany, count } } }))
 vi.mock("@/lib/prisma-retry", () => ({ withPrismaRetry: (callback: () => unknown) => callback() }))
-vi.mock("@/lib/search-normalize", () => ({ matchMediaIdsByTitle: match }))
+vi.mock("@/lib/search-normalize", () => ({ searchMediaIdsByTitle: match }))
 vi.mock("@/lib/media-route", () => ({ publicMediaWhere: { dataQualityScore: { gte: 30 } } }))
 
 beforeEach(() => { vi.resetAllMocks(); findMany.mockResolvedValue([]); count.mockResolvedValue(0) })
@@ -39,5 +39,33 @@ describe("public media query boundaries", () => {
     expect((await GET(request("q=Among+Us&maxAge=7"))).status).toBe(503)
     expect(findMany).not.toHaveBeenCalled()
     error.mockRestore()
+  })
+})
+
+describe("title search", () => {
+  const row = (id: string) => ({ id, title: id, releaseDate: null, reviews: [], contentMetrics: null })
+
+  it("asks for typo tolerance and keeps the relevance order", async () => {
+    match.mockResolvedValue({ ids: ["b", "a"], approximate: false })
+    findMany.mockResolvedValue([row("a"), row("b")])
+    count.mockResolvedValue(2)
+    const response = await GET(request("q=gta"))
+    expect(match).toHaveBeenCalledWith("gta", { limit: 200, fuzzy: true })
+    const body = await response.json()
+    expect(body.items.map((i: { id: string }) => i.id)).toEqual(["b", "a"])
+    expect(body.match).toBe("exact")
+  })
+
+  it("flags typo-tolerant results as approximate", async () => {
+    match.mockResolvedValue({ ids: ["p"], approximate: true })
+    findMany.mockResolvedValue([row("p")])
+    count.mockResolvedValue(1)
+    const body = await (await GET(request("q=pat+patrouile"))).json()
+    expect(body.match).toBe("approx")
+  })
+
+  it("sends no match flag on a plain listing", async () => {
+    const body = await (await GET(request("limit=10"))).json()
+    expect(body).not.toHaveProperty("match")
   })
 })
