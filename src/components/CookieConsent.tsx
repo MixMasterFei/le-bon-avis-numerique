@@ -170,7 +170,7 @@ export function CookieConsent() {
                       Politique de cookies
                     </Link>
                     {" · "}
-                    Art. 82 loi Informatique et Libertes
+                    Art. 82 loi Informatique et Libertés
                   </p>
                   <div className="flex gap-2">
                     <Button
