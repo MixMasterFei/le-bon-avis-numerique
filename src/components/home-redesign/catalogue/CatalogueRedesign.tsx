@@ -9,6 +9,7 @@ import { AdminVariantToggle } from "../AdminVariantToggle"
 import { CatalogueSidebar } from "./CatalogueSidebar"
 import { CataloguePager } from "./CataloguePager"
 import type { CatalogueMediaType } from "./useCatalogueFilters"
+import { analysedParticiple } from "@/lib/analysed-participle"
 
 /**
  * Admin-only V2 catalogue view — the claude-design `.cat-head` + `.filters` +
@@ -89,7 +90,7 @@ export function CatalogueRedesign({
               {titlePrefix} <Em tone="terra">{titleAccent}</Em>
             </h1>
             <p className="mt-3 text-[15px]" style={{ color: "var(--ink-2)" }}>
-              <b style={{ color: "var(--ink)" }}>{headlineTotal.toLocaleString("fr-FR")}</b> {countNoun} analysés.
+              <b style={{ color: "var(--ink)" }}>{headlineTotal.toLocaleString("fr-FR")}</b> {countNoun} {analysedParticiple(headlineTotal, itemNoun.feminine)}.
               {totalPages > 1 && ` Page ${page} sur ${totalPages}.`}
             </p>
           </div>

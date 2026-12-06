@@ -1,6 +1,7 @@
 // Revalidate every hour — balances freshness with performance
 export const revalidate = 3600
 
+import { frenchGenres } from "@/lib/genre-label"
 import { Suspense } from "react"
 import type { Metadata } from "next"
 import { buildFicheDescription, buildFicheTitle, ficheTypicalAgeRange, seoTitleMatchesAge } from "@/lib/fiche-title"
@@ -48,7 +49,8 @@ import { mediaV3Enabled } from "@/lib/media-v3-flag"
 import { isAdmin } from "@/lib/auth"
 import { getDashboardMedia } from "@/lib/media-dashboard-data"
 import { buildAggregateRating } from "@/lib/aggregate-rating"
-import { mediaTypeLabels, formatDateFr, officialRatingLabel } from "@/lib/utils"
+import { mediaTypeLabels, formatDateFr } from "@/lib/utils"
+import { verifiedOfficialRatingLabel } from "@/lib/official-rating"
 import { notFound, permanentRedirect } from "next/navigation"
 import { parseMediaRouteId, toMediaRouteId } from "@/lib/media-route"
 import { buildQuickAnswer } from "@/lib/quick-answer"
@@ -171,7 +173,7 @@ export async function generateMetadata({ params }: MediaPageProps): Promise<Meta
       types: { "text/markdown": `/md/media/${routeId}` },
     },
     keywords: [
-      ...media.genres.slice(0, 5),
+      ...frenchGenres(media.genres).slice(0, 5),
       typeLabel,
       "avis parents",
       // Cover the real query variants by rating system: games skew PEGI,
@@ -240,6 +242,9 @@ function buildJsonLd(
   // "0-" = « Tous publics »). Omitted for hidden/provisional analyses — we
   // don't assert unconfirmed ages to machines any more than to humans.
   const typicalAgeRange = ficheTypicalAgeRange({ age: media.expertAgeRec, provisional: hideContentAnalysis })
+  // Official rating for machines: CNC / PEGI codes only. A raw certification
+  // copied at import (« 16 », « U », « NR ») is never published as one.
+  const contentRating = verifiedOfficialRatingLabel(media.officialRating, media.type)
 
   // Main entity based on type
   let mainEntity: Record<string, unknown>
@@ -258,8 +263,8 @@ function buildJsonLd(
         ...(media.releaseDate && { datePublished: media.releaseDate }),
         ...(media.contentUpdatedAt && { dateModified: media.contentUpdatedAt }),
         ...(media.director && { director: { "@type": "Person", name: media.director } }),
-        ...(media.genres.length > 0 && { genre: media.genres }),
-        ...(media.officialRating && { contentRating: officialRatingLabel(media.officialRating, media.type) }),
+        ...(media.genres.length > 0 && { genre: frenchGenres(media.genres) }),
+        ...(contentRating && { contentRating }),
         // Totem's own verdict, machine-readable — the answer to "à partir de
         // quel âge", which is the query family these pages rank on.
         ...(typicalAgeRange && { typicalAgeRange }),
@@ -279,8 +284,8 @@ function buildJsonLd(
         inLanguage: "fr",
         ...(media.releaseDate && { datePublished: media.releaseDate }),
         ...(media.contentUpdatedAt && { dateModified: media.contentUpdatedAt }),
-        ...(media.genres.length > 0 && { genre: media.genres }),
-        ...(media.officialRating && { contentRating: officialRatingLabel(media.officialRating, media.type) }),
+        ...(media.genres.length > 0 && { genre: frenchGenres(media.genres) }),
+        ...(contentRating && { contentRating }),
         ...(typicalAgeRange && { typicalAgeRange }),
         ...(media.numberOfSeasons && { numberOfSeasons: media.numberOfSeasons }),
         ...(aggregateRating && { aggregateRating }),
@@ -298,9 +303,9 @@ function buildJsonLd(
         inLanguage: "fr",
         ...(media.releaseDate && { datePublished: media.releaseDate }),
         ...(media.contentUpdatedAt && { dateModified: media.contentUpdatedAt }),
-        ...(media.genres.length > 0 && { genre: media.genres }),
+        ...(media.genres.length > 0 && { genre: frenchGenres(media.genres) }),
         ...(media.platforms.length > 0 && { gamePlatform: media.platforms }),
-        ...(media.officialRating && { contentRating: officialRatingLabel(media.officialRating, media.type) }),
+        ...(contentRating && { contentRating }),
         ...(typicalAgeRange && { typicalAgeRange }),
         ...(aggregateRating && { aggregateRating }),
       }
@@ -317,7 +322,7 @@ function buildJsonLd(
         inLanguage: "fr",
         ...(media.releaseDate && { datePublished: media.releaseDate }),
         ...(media.contentUpdatedAt && { dateModified: media.contentUpdatedAt }),
-        ...(media.genres.length > 0 && { genre: media.genres }),
+        ...(media.genres.length > 0 && { genre: frenchGenres(media.genres) }),
         ...(aggregateRating && { aggregateRating }),
       }
       break

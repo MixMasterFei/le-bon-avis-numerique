@@ -14,8 +14,10 @@ import { MethodBadge } from "@/components/ui/MethodBadge"
 import { ProvisionalBadge } from "@/components/media/ProvisionalBadge"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { mediaTypeLabels } from "@/lib/utils"
+import { verifiedOfficialRatingLabel } from "@/lib/official-rating"
 import { ageBadgeLabel, ageSentenceLabel } from "@/lib/age-label"
 import type { AgeRationale } from "@/lib/age-rationale"
+import { frenchGenres } from "@/lib/genre-label"
 
 interface Review {
   role: string
@@ -43,32 +45,6 @@ interface MediaHeroEditableProps {
   ageRationale?: AgeRationale
   /** « Comment lire cet âge ? » article (film fiches, once it is published). */
   ageGuideHref?: string | null
-}
-
-// Human label for an official CSA / PEGI rating (mirrors OfficialRatingBadge).
-function officialRatingLabel(rating: string | null, type: MediaType): string {
-  if (!rating) return "Non classé"
-  if (type === "MOVIE" || type === "TV") {
-    switch (rating) {
-      case "TOUS_PUBLICS": return "Tous publics"
-      case "CSA_10": return "-10"
-      case "CSA_12": return "-12"
-      case "CSA_16": return "-16"
-      case "CSA_18": return "-18"
-      default: return rating
-    }
-  }
-  if (type === "GAME" || type === "APP") {
-    switch (rating) {
-      case "PEGI_3": return "PEGI 3"
-      case "PEGI_7": return "PEGI 7"
-      case "PEGI_12": return "PEGI 12"
-      case "PEGI_16": return "PEGI 16"
-      case "PEGI_18": return "PEGI 18"
-      default: return rating
-    }
-  }
-  return rating
 }
 
 export function MediaHeroEditable({
@@ -183,6 +159,8 @@ export function MediaHeroEditable({
   const WARM_INK = "var(--color-warm-ink)"
   const WARM_INK2 = "var(--color-warm-ink2)"
 
+  const officialLabel = verifiedOfficialRatingLabel(officialRating, type)
+
   // Tag pill shared style (genres + official rating)
   const tagPill =
     "inline-flex items-center rounded-full text-[13px] font-semibold px-2.5 py-1"
@@ -203,14 +181,18 @@ export function MediaHeroEditable({
           >
             {mediaTypeLabels[type]}
           </span>
-          {initialGenres.map((genre) => (
+          {frenchGenres(initialGenres).map((genre) => (
             <span key={genre} className={tagPill} style={tagStyle}>
               {genre}
             </span>
           ))}
-          <span className={tagPill} style={tagStyle}>
-            {officialRatingLabel(officialRating, type)} · classif. officielle
-          </span>
+          {/* Only a CNC / PEGI code is « officielle »: a raw certification
+              copied at import (or none) shows no chip (@/lib/official-rating). */}
+          {officialLabel && (
+            <span className={tagPill} style={tagStyle}>
+              {officialLabel} · classif. officielle
+            </span>
+          )}
         </div>
       )}
 
@@ -267,7 +249,7 @@ export function MediaHeroEditable({
         )}
         {isEditing ? (
           <span className="flex items-center gap-1.5">
-            <span className="text-sm">Réalisé par</span>
+            <span className="text-sm">{type === "GAME" ? "Développé par" : "Réalisé par"}</span>
             <Input
               value={director}
               onChange={(e) => setDirector(e.target.value)}
@@ -276,7 +258,7 @@ export function MediaHeroEditable({
             />
           </span>
         ) : (
-          initialDirector && <span>Réalisé par {initialDirector}</span>
+          initialDirector && <span>{type === "GAME" ? "Développé par" : "Réalisé par"} {initialDirector}</span>
         )}
       </div>
 

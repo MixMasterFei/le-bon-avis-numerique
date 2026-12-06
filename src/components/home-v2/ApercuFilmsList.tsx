@@ -3,6 +3,7 @@ import { FamilyFitProvider } from "@/components/home/FamilyFitProvider"
 import { ApercuMediaCard, type ApercuCardMedia } from "./ApercuMediaCard"
 import { ApercuFilterSidebar, type ApercuFilterMediaType } from "./ApercuFilterSidebar"
 import { APERCU_PALETTE } from "./apercuTheme"
+import { analysedParticiple } from "@/lib/analysed-participle"
 
 interface FamilyMember {
   id: string
@@ -45,7 +46,7 @@ export interface ApercuFilmsListProps {
   /** Title accent (italic + terracotta), e.g. "films". */
   titleAccent?: string
   /** Singular + plural noun for the count line. Defaults to "film/films". */
-  itemNoun?: { singular: string; plural: string }
+  itemNoun?: { singular: string; plural: string; feminine?: boolean }
   /** Empty-state message, e.g. "Aucun film à afficher". */
   emptyTitle?: string
   /** Drives the sidebar's platform/topic lists + search placeholder. The
@@ -122,7 +123,7 @@ export function ApercuFilmsList({
               className="mt-3 text-sm md:text-base"
               style={{ color: p.ink2 }}
             >
-              {headlineTotal.toLocaleString("fr-FR")} {countNoun} analysés.
+              {headlineTotal.toLocaleString("fr-FR")} {countNoun} {analysedParticiple(headlineTotal, itemNoun.feminine)}.
               {totalPages > 1 && ` Page ${page} sur ${totalPages}.`}
             </p>
           </div>
