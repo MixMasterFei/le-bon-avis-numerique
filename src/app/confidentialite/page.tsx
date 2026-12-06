@@ -2,6 +2,7 @@ import Link from "next/link"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Shield, Mail, FileText, ExternalLink } from "lucide-react"
 import { isAiConnectorsPagePublic } from "@/lib/ai-connectors-flag"
+import { LEGAL_IDENTITY, legalIdentityDetails, publisherLabel } from "@/lib/legal-identity"
 
 export const metadata = {
   title: "Politique de confidentialité — Totem Avisé",
@@ -11,7 +12,8 @@ export const metadata = {
 }
 
 export default function ConfidentialitePage() {
-  const lastUpdate = "29 decembre 2024"
+  const lastUpdate = "6 décembre 2026"
+  const { contactEmail } = LEGAL_IDENTITY
 
   return (
     <div className="container mx-auto px-4 py-12 max-w-4xl">
@@ -22,11 +24,11 @@ export default function ConfidentialitePage() {
             <Shield className="h-6 w-6 text-green-600" />
           </div>
           <h1 className="text-3xl font-bold text-gray-900">
-            Politique de Confidentialite
+            Politique de confidentialité
           </h1>
         </div>
         <p className="text-gray-600">
-          Derniere mise a jour : {lastUpdate}
+          Dernière mise à jour : {lastUpdate}
         </p>
       </div>
 
@@ -38,15 +40,15 @@ export default function ConfidentialitePage() {
           </CardHeader>
           <CardContent className="prose prose-gray max-w-none">
             <p>
-              Totem Avisé (ci-après &quot;nous&quot;, &quot;notre&quot; ou &quot;le Site&quot;) s&apos;engage
-              a proteger la vie privee des utilisateurs de son site internet. Cette politique
-              de confidentialite explique comment nous collectons, utilisons, stockons et
-              protegeons vos donnees personnelles conformement au Reglement General sur la
-              Protection des Donnees (RGPD - Reglement UE 2016/679) et a la loi francaise
-              Informatique et Libertes du 6 janvier 1978 modifiee.
+              Totem Avisé, site édité par {LEGAL_IDENTITY.publisherName} (ci-après « nous », « notre » ou
+              « le Site »), s&apos;engage à protéger la vie privée des utilisateurs de son site
+              internet. Cette politique de confidentialité explique comment nous collectons,
+              utilisons, stockons et protégeons vos données personnelles conformément au
+              Règlement général sur la protection des données (RGPD — Règlement UE 2016/679) et
+              à la loi française Informatique et Libertés du 6 janvier 1978 modifiée.
             </p>
             <p>
-              Cette politique s&apos;applique a tous les utilisateurs du site, qu&apos;ils soient
+              Cette politique s&apos;applique à tous les utilisateurs du site, qu&apos;ils soient
               visiteurs, membres inscrits ou parents/tuteurs d&apos;enfants mineurs utilisant
               nos services.
             </p>
@@ -59,61 +61,68 @@ export default function ConfidentialitePage() {
             <CardTitle>2. Responsable du traitement</CardTitle>
           </CardHeader>
           <CardContent className="prose prose-gray max-w-none">
-            <p>Le responsable du traitement des donnees personnelles est :</p>
+            <p>Le responsable du traitement des données personnelles est :</p>
             <div className="bg-gray-50 p-4 rounded-lg not-prose">
-              <p className="font-semibold">Totem Avisé</p>
-              <p className="text-sm text-gray-600">Association loi 1901</p>
-              <p className="text-sm text-gray-600">Siege social : Paris, France</p>
+              <p className="font-semibold">{publisherLabel()}</p>
+              <p className="text-sm text-gray-600">Éditeur du site Totem Avisé</p>
+              {legalIdentityDetails().map((row) => (
+                <p key={row.label} className="text-sm text-gray-600">
+                  {row.label} : {row.value}
+                </p>
+              ))}
               <p className="text-sm text-gray-600 mt-2">
-                <strong>Email :</strong> contact@totemavise.com
+                <strong>E-mail :</strong> {contactEmail}
               </p>
             </div>
+            <p>
+              Le site est gratuit : il ne vend rien et ne collecte aucune donnée de paiement.
+            </p>
           </CardContent>
         </Card>
 
         {/* Data Collected */}
         <Card>
           <CardHeader>
-            <CardTitle>3. Donnees collectees</CardTitle>
+            <CardTitle>3. Données collectées</CardTitle>
           </CardHeader>
           <CardContent className="prose prose-gray max-w-none">
-            <p>Nous collectons les categories de donnees suivantes :</p>
+            <p>Nous collectons les catégories de données suivantes :</p>
 
-            <h4 className="font-semibold mt-4">3.1 Donnees d&apos;identification</h4>
+            <h4 className="font-semibold mt-4">3.1 Données d&apos;identification</h4>
             <ul>
-              <li>Nom et prenom (lors de la creation de compte)</li>
-              <li>Adresse email</li>
-              <li>Mot de passe (stocke de maniere chiffree)</li>
+              <li>Nom et prénom (lors de la création de compte)</li>
+              <li>Adresse e-mail</li>
+              <li>Mot de passe (stocké de manière chiffrée)</li>
               <li>Photo de profil (optionnelle)</li>
             </ul>
 
-            <h4 className="font-semibold mt-4">3.2 Donnees relatives aux membres de la famille</h4>
+            <h4 className="font-semibold mt-4">3.2 Données relatives aux membres de la famille</h4>
             <ul>
-              <li>Prenoms des enfants (optionnel)</li>
-              <li>Annee de naissance des enfants (pour les recommandations par age)</li>
-              <li>Reactions des enfants aux contenus (aime, pas aime, trop effrayant, etc.)</li>
+              <li>Prénoms des enfants (optionnel)</li>
+              <li>Année de naissance des enfants (pour les recommandations par âge)</li>
+              <li>Réactions des enfants aux contenus (aimé, pas aimé, trop effrayant, etc.)</li>
             </ul>
 
-            <h4 className="font-semibold mt-4">3.3 Donnees de contribution</h4>
+            <h4 className="font-semibold mt-4">3.3 Données de contribution</h4>
             <ul>
-              <li>Avis et commentaires publies</li>
-              <li>Notes attribuees aux contenus</li>
-              <li>Listes de favoris et contenus a voir</li>
+              <li>Avis et commentaires publiés</li>
+              <li>Notes attribuées aux contenus</li>
+              <li>Listes de favoris et contenus à voir</li>
             </ul>
 
-            <h4 className="font-semibold mt-4">3.4 Donnees techniques</h4>
+            <h4 className="font-semibold mt-4">3.4 Données techniques</h4>
             <ul>
               <li>Adresse IP</li>
               <li>Type et version du navigateur</li>
-              <li>Systeme d&apos;exploitation</li>
-              <li>Pages visitees et duree de visite</li>
+              <li>Système d&apos;exploitation</li>
+              <li>Pages visitées et durée de visite</li>
               <li>Date et heure de connexion</li>
             </ul>
 
-            <h4 className="font-semibold mt-4">3.5 Donnees de connexion tierce</h4>
+            <h4 className="font-semibold mt-4">3.5 Données de connexion tierce</h4>
             <p>
               Si vous utilisez la connexion via Google, nous recevons : votre nom,
-              adresse email et photo de profil associes a votre compte Google.
+              adresse e-mail et photo de profil associés à votre compte Google.
             </p>
 
             <h4 className="font-semibold mt-4">3.6 Connecteur pour assistants IA</h4>
@@ -144,12 +153,12 @@ export default function ConfidentialitePage() {
         {/* Legal Basis */}
         <Card>
           <CardHeader>
-            <CardTitle>4. Bases legales du traitement</CardTitle>
+            <CardTitle>4. Bases légales du traitement</CardTitle>
           </CardHeader>
           <CardContent className="prose prose-gray max-w-none">
             <p>
-              Conformement a l&apos;article 6 du RGPD, nous traitons vos donnees sur les
-              bases legales suivantes :
+              Conformément à l&apos;article 6 du RGPD, nous traitons vos données sur les
+              bases légales suivantes :
             </p>
 
             <div className="overflow-x-auto -mx-2 sm:mx-0">
@@ -157,17 +166,17 @@ export default function ConfidentialitePage() {
                 <thead>
                   <tr className="border-b">
                     <th className="text-left py-2 pr-4">Traitement</th>
-                    <th className="text-left py-2">Base legale</th>
+                    <th className="text-left py-2">Base légale</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr className="border-b">
                     <td className="py-2 pr-4">Gestion de votre compte</td>
-                    <td className="py-2">Execution du contrat</td>
+                    <td className="py-2">Exécution du contrat</td>
                   </tr>
                   <tr className="border-b">
                     <td className="py-2 pr-4">Publication de vos avis</td>
-                    <td className="py-2">Execution du contrat</td>
+                    <td className="py-2">Exécution du contrat</td>
                   </tr>
                   <tr className="border-b">
                     <td className="py-2 pr-4">Envoi de newsletters</td>
@@ -178,25 +187,25 @@ export default function ConfidentialitePage() {
                     <td className="py-2">Consentement</td>
                   </tr>
                   <tr className="border-b">
-                    <td className="py-2 pr-4">Securite du site</td>
-                    <td className="py-2">Interet legitime</td>
+                    <td className="py-2 pr-4">Sécurité du site</td>
+                    <td className="py-2">Intérêt légitime</td>
                   </tr>
                   <tr className="border-b">
-                    <td className="py-2 pr-4">Amelioration des services</td>
-                    <td className="py-2">Interet legitime</td>
+                    <td className="py-2 pr-4">Amélioration des services</td>
+                    <td className="py-2">Intérêt légitime</td>
                   </tr>
                   <tr>
-                    <td className="py-2 pr-4">Reponse aux obligations legales</td>
-                    <td className="py-2">Obligation legale</td>
+                    <td className="py-2 pr-4">Réponse aux obligations légales</td>
+                    <td className="py-2">Obligation légale</td>
                   </tr>
                 </tbody>
               </table>
             </div>
 
             <p className="mt-4">
-              <strong>Interet legitime :</strong> Notre interet legitime consiste a
-              assurer le bon fonctionnement et la securite de notre site, ainsi qu&apos;a
-              ameliorer nos services pour mieux repondre aux attentes de nos utilisateurs.
+              <strong>Intérêt légitime :</strong> notre intérêt légitime consiste à
+              assurer le bon fonctionnement et la sécurité de notre site, ainsi qu&apos;à
+              améliorer nos services pour mieux répondre aux attentes de nos utilisateurs.
             </p>
           </CardContent>
         </Card>
@@ -204,23 +213,23 @@ export default function ConfidentialitePage() {
         {/* Data Usage */}
         <Card>
           <CardHeader>
-            <CardTitle>5. Utilisation des donnees</CardTitle>
+            <CardTitle>5. Utilisation des données</CardTitle>
           </CardHeader>
           <CardContent className="prose prose-gray max-w-none">
-            <p>Vos donnees personnelles sont utilisees pour :</p>
+            <p>Vos données personnelles sont utilisées pour :</p>
             <ul>
-              <li>Creer et gerer votre compte utilisateur</li>
-              <li>Personnaliser les recommandations en fonction de l&apos;age de vos enfants</li>
+              <li>Créer et gérer votre compte utilisateur</li>
+              <li>Personnaliser les recommandations en fonction de l&apos;âge de vos enfants</li>
               <li>Publier vos avis et contributions sur le site</li>
               <li>Sauvegarder vos favoris et listes personnelles</li>
-              <li>Vous envoyer des communications (newsletters, mises a jour) si vous y avez consenti</li>
-              <li>Repondre a vos demandes de support</li>
-              <li>Ameliorer nos services et notre site</li>
-              <li>Assurer la securite et prevenir les fraudes</li>
-              <li>Respecter nos obligations legales</li>
+              <li>Vous envoyer des communications (newsletters, mises à jour) si vous y avez consenti</li>
+              <li>Répondre à vos demandes de support</li>
+              <li>Améliorer nos services et notre site</li>
+              <li>Assurer la sécurité et prévenir les fraudes</li>
+              <li>Respecter nos obligations légales</li>
             </ul>
             <p>
-              <strong>Nous ne vendons jamais vos donnees personnelles a des tiers.</strong>
+              <strong>Nous ne vendons jamais vos données personnelles à des tiers.</strong>
             </p>
           </CardContent>
         </Card>
@@ -228,39 +237,84 @@ export default function ConfidentialitePage() {
         {/* Data Sharing */}
         <Card>
           <CardHeader>
-            <CardTitle>6. Partage des donnees</CardTitle>
+            <CardTitle>6. Partage des données</CardTitle>
           </CardHeader>
           <CardContent className="prose prose-gray max-w-none">
-            <h4 className="font-semibold">6.1 Donnees rendues publiques</h4>
+            <h4 className="font-semibold">6.1 Données rendues publiques</h4>
             <p>
               Les avis, notes et commentaires que vous publiez sont visibles par tous
-              les utilisateurs du site. Votre nom d&apos;affichage (pseudonyme ou prenom)
-              sera associe a vos contributions.
+              les utilisateurs du site. Votre nom d&apos;affichage (pseudonyme ou prénom)
+              sera associé à vos contributions.
             </p>
 
             <h4 className="font-semibold mt-4">6.2 Sous-traitants</h4>
-            <p>Nous partageons vos donnees avec les prestataires suivants :</p>
+            <p>
+              Nous faisons appel aux prestataires suivants, chacun pour un rôle précis et
+              uniquement pour les données nécessaires à ce rôle :
+            </p>
             <ul>
-              <li><strong>Vercel</strong> (Etats-Unis) : Hebergement du site</li>
-              <li><strong>Neon/PostgreSQL</strong> : Base de donnees</li>
-              <li><strong>Google</strong> (si connexion Google) : Authentification</li>
+              <li>
+                <strong>Vercel</strong> (États-Unis) : hébergement du site et journaux de
+                connexion ; avec votre accord uniquement, mesure d&apos;audience et de
+                performance (Vercel Analytics et Vercel Speed Insights).
+              </li>
+              <li>
+                <strong>Supabase</strong> : base de données (PostgreSQL) qui conserve les
+                comptes, les profils familiaux, les avis et les listes, et stockage de
+                certaines images du site.
+              </li>
+              <li>
+                <strong>Plausible Analytics</strong> (Union européenne) : mesure d&apos;audience,
+                avec votre accord uniquement.
+              </li>
+              <li>
+                <strong>Sentry</strong> : détection des erreurs techniques (message d&apos;erreur,
+                navigateur, page concernée). Lorsqu&apos;une erreur survient, et pour un petit
+                échantillon de visites, un enregistrement de la session est conservé avec les
+                textes et les champs de saisie masqués.
+              </li>
+              <li>
+                <strong>Sanity</strong> : gestion des articles du blog ; les images des articles
+                sont servies depuis ses serveurs.
+              </li>
+              <li>
+                <strong>Resend</strong> : envoi des e-mails (vérification de votre adresse,
+                réinitialisation du mot de passe, transmission des messages du formulaire de
+                contact, lettre d&apos;information si vous y êtes inscrit).
+              </li>
+              <li>
+                <strong>Google</strong> (si vous choisissez la connexion Google) : authentification.
+              </li>
+              <li>
+                <strong>Un prestataire d&apos;intelligence artificielle</strong> : rédaction des
+                réponses de l&apos;assistant Totem et interprétation de la recherche en langage
+                naturel, lorsque vous utilisez ces fonctions. Il reçoit le texte de votre
+                question et, si vous êtes connecté, les informations de votre profil familial
+                utiles à la réponse (prénoms, âges, préférences).
+              </li>
             </ul>
             <p>
-              Ces prestataires sont contractuellement tenus de proteger vos donnees
-              conformement au RGPD.
+              Ces prestataires sont contractuellement tenus de protéger vos données
+              conformément au RGPD.
+            </p>
+            <p>
+              Certaines images (affiches, visuels de jeux, illustrations d&apos;actualité) sont
+              chargées directement depuis les serveurs d&apos;images de nos bases de données de
+              films et de jeux, ou depuis les sites des médias cités : comme pour toute image
+              affichée sur le web, ces serveurs reçoivent alors votre adresse IP.
             </p>
 
             <h4 className="font-semibold mt-4">6.3 Transferts hors UE</h4>
             <p>
-              Certains de nos prestataires sont situes aux Etats-Unis. Ces transferts
-              sont encadres par des Clauses Contractuelles Types (CCT) approuvees par
-              la Commission europeenne, garantissant un niveau de protection adequat.
+              Certains de nos prestataires sont situés aux États-Unis. Ces transferts
+              sont encadrés par des clauses contractuelles types (CCT) approuvées par
+              la Commission européenne, garantissant un niveau de protection adéquat.
             </p>
 
-            <h4 className="font-semibold mt-4">6.4 Autorites</h4>
+            <h4 className="font-semibold mt-4">6.4 Autorités</h4>
             <p>
-              Nous pouvons divulguer vos donnees aux autorites competentes si la loi
-              l&apos;exige ou en cas de decision judiciaire.
+              Nous pouvons divulguer vos données aux autorités compétentes si la loi
+              l&apos;exige ou en cas de décision judiciaire.
             </p>
           </CardContent>
         </Card>
@@ -268,39 +322,35 @@ export default function ConfidentialitePage() {
         {/* Data Retention */}
         <Card>
           <CardHeader>
-            <CardTitle>7. Duree de conservation</CardTitle>
+            <CardTitle>7. Durée de conservation</CardTitle>
           </CardHeader>
           <CardContent className="prose prose-gray max-w-none">
-            <p>Nous conservons vos donnees selon les durees suivantes :</p>
+            <p>Nous conservons vos données selon les durées suivantes :</p>
 
             <div className="overflow-x-auto -mx-2 sm:mx-0">
               <table className="min-w-full text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b">
-                    <th className="text-left py-2 pr-4">Type de donnees</th>
-                    <th className="text-left py-2">Duree de conservation</th>
+                    <th className="text-left py-2 pr-4">Type de données</th>
+                    <th className="text-left py-2">Durée de conservation</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr className="border-b">
-                    <td className="py-2 pr-4">Donnees de compte</td>
-                    <td className="py-2">Duree de l&apos;inscription + 3 ans apres suppression</td>
+                    <td className="py-2 pr-4">Données de compte</td>
+                    <td className="py-2">Durée de l&apos;inscription + 3 ans après suppression</td>
                   </tr>
                   <tr className="border-b">
                     <td className="py-2 pr-4">Avis et contributions</td>
-                    <td className="py-2">Duree de publication + 1 an apres suppression</td>
+                    <td className="py-2">Durée de publication + 1 an après suppression</td>
                   </tr>
                   <tr className="border-b">
-                    <td className="py-2 pr-4">Donnees de navigation (cookies)</td>
+                    <td className="py-2 pr-4">Données de navigation (cookies)</td>
                     <td className="py-2">13 mois maximum</td>
                   </tr>
-                  <tr className="border-b">
-                    <td className="py-2 pr-4">Logs de securite</td>
-                    <td className="py-2">1 an</td>
-                  </tr>
                   <tr>
-                    <td className="py-2 pr-4">Donnees de facturation (si applicable)</td>
-                    <td className="py-2">10 ans (obligation legale)</td>
+                    <td className="py-2 pr-4">Journaux de sécurité</td>
+                    <td className="py-2">1 an</td>
                   </tr>
                 </tbody>
               </table>
@@ -314,7 +364,7 @@ export default function ConfidentialitePage() {
             <CardTitle>8. Cookies</CardTitle>
           </CardHeader>
           <CardContent className="prose prose-gray max-w-none">
-            <p>Notre site utilise des cookies. Pour plus de details, consultez notre :</p>
+            <p>Notre site utilise des cookies. Pour plus de détails, consultez notre :</p>
             <Link
               href="/cookies"
               className="inline-flex items-center gap-2 text-green-600 hover:underline font-medium not-prose"
@@ -323,11 +373,11 @@ export default function ConfidentialitePage() {
               Politique de gestion des cookies
             </Link>
 
-            <h4 className="font-semibold mt-4">Resume des cookies utilises :</h4>
+            <h4 className="font-semibold mt-4">Résumé des cookies utilisés :</h4>
             <ul>
               <li>
-                <strong>Cookies essentiels :</strong> Necessaires au fonctionnement
-                (session, securite). Pas de consentement requis.
+                <strong>Cookies essentiels :</strong> nécessaires au fonctionnement
+                (session, sécurité). Pas de consentement requis.
               </li>
               <li>
                 <strong>Mesure d’audience et de performance :</strong> Plausible,
@@ -337,8 +387,8 @@ export default function ConfidentialitePage() {
               </li>
             </ul>
             <p>
-              Vous pouvez modifier vos preferences de cookies a tout moment via notre
-              page de gestion des cookies ou via le lien &quot;Gerer les cookies&quot; en bas de page.
+              Vous pouvez modifier vos préférences de cookies à tout moment via notre
+              page de gestion des cookies ou via le lien « Cookies » en bas de page.
             </p>
           </CardContent>
         </Card>
@@ -350,23 +400,23 @@ export default function ConfidentialitePage() {
           </CardHeader>
           <CardContent className="prose prose-gray max-w-none">
             <p>
-              <strong>Notre site est destine aux parents et adultes.</strong> La creation
-              d&apos;un compte est reservee aux personnes de 18 ans et plus.
+              <strong>Notre site est destiné aux parents et adultes.</strong> La création
+              d&apos;un compte est réservée aux personnes de 18 ans et plus.
             </p>
             <p>
-              Conformement a l&apos;article 8 du RGPD et a l&apos;article 45 de la loi Informatique
-              et Libertes, le traitement des donnees personnelles d&apos;un enfant de moins
-              de 15 ans n&apos;est licite que si le consentement est donne par le titulaire
-              de l&apos;autorite parentale.
+              Conformément à l&apos;article 8 du RGPD et à l&apos;article 45 de la loi Informatique
+              et Libertés, le traitement des données personnelles d&apos;un enfant de moins
+              de 15 ans n&apos;est licite que si le consentement est donné par le titulaire
+              de l&apos;autorité parentale.
             </p>
             <p>
-              Les donnees relatives aux enfants (prenom, age, reactions) sont saisies
-              par les parents dans le cadre de la fonctionnalite &quot;Ma famille&quot; et restent
-              sous leur controle total. Ces donnees ne sont jamais partagees publiquement.
+              Les données relatives aux enfants (prénom, âge, réactions) sont saisies
+              par les parents dans le cadre de la fonctionnalité « Ma famille » et restent
+              sous leur contrôle total. Ces données ne sont jamais partagées publiquement.
             </p>
             <p>
-              Si vous etes parent et souhaitez supprimer les donnees de vos enfants,
-              vous pouvez le faire directement depuis votre espace &quot;Profil&quot; ou nous
+              Si vous êtes parent et souhaitez supprimer les données de vos enfants,
+              vous pouvez le faire directement depuis votre espace « Profil » ou nous
               contacter.
             </p>
           </CardContent>
@@ -379,53 +429,53 @@ export default function ConfidentialitePage() {
           </CardHeader>
           <CardContent className="prose prose-gray max-w-none">
             <p>
-              Conformement au RGPD, vous disposez des droits suivants sur vos donnees
+              Conformément au RGPD, vous disposez des droits suivants sur vos données
               personnelles :
             </p>
             <ul>
               <li>
-                <strong>Droit d&apos;acces (art. 15) :</strong> Obtenir la confirmation que
-                vos donnees sont traitees et en recevoir une copie.
+                <strong>Droit d&apos;accès (art. 15) :</strong> obtenir la confirmation que
+                vos données sont traitées et en recevoir une copie.
               </li>
               <li>
-                <strong>Droit de rectification (art. 16) :</strong> Corriger vos donnees
-                inexactes ou incompletes.
+                <strong>Droit de rectification (art. 16) :</strong> corriger vos données
+                inexactes ou incomplètes.
               </li>
               <li>
-                <strong>Droit a l&apos;effacement (art. 17) :</strong> Demander la suppression
-                de vos donnees (&quot;droit a l&apos;oubli&quot;).
+                <strong>Droit à l&apos;effacement (art. 17) :</strong> demander la suppression
+                de vos données (« droit à l&apos;oubli »).
               </li>
               <li>
-                <strong>Droit a la limitation (art. 18) :</strong> Limiter le traitement
-                de vos donnees dans certains cas.
+                <strong>Droit à la limitation (art. 18) :</strong> limiter le traitement
+                de vos données dans certains cas.
               </li>
               <li>
-                <strong>Droit a la portabilite (art. 20) :</strong> Recevoir vos donnees
-                dans un format structure et lisible par machine.
+                <strong>Droit à la portabilité (art. 20) :</strong> recevoir vos données
+                dans un format structuré et lisible par machine.
               </li>
               <li>
-                <strong>Droit d&apos;opposition (art. 21) :</strong> Vous opposer au traitement
-                de vos donnees, notamment pour le marketing.
+                <strong>Droit d&apos;opposition (art. 21) :</strong> vous opposer au traitement
+                de vos données, notamment pour le marketing.
               </li>
               <li>
-                <strong>Droit de retirer votre consentement :</strong> A tout moment,
-                sans affecter la liceite du traitement anterieur.
+                <strong>Droit de retirer votre consentement :</strong> à tout moment,
+                sans affecter la licéité du traitement antérieur.
               </li>
             </ul>
 
             <h4 className="font-semibold mt-4">Comment exercer vos droits ?</h4>
             <ul>
               <li>
-                <strong>En ligne :</strong> Via votre espace &quot;Profil&quot; pour modifier
-                ou supprimer vos donnees
+                <strong>En ligne :</strong> via votre espace « Profil » pour modifier
+                ou supprimer vos données
               </li>
               <li>
-                <strong>Par email :</strong> contact@totemavise.com
+                <strong>Par e-mail :</strong> {contactEmail}
               </li>
             </ul>
             <p>
-              Nous repondrons a votre demande dans un delai d&apos;un mois. Ce delai peut
-              etre prolonge de deux mois en cas de demande complexe.
+              Nous répondrons à votre demande dans un délai d&apos;un mois. Ce délai peut
+              être prolongé de deux mois en cas de demande complexe.
             </p>
           </CardContent>
         </Card>
@@ -433,17 +483,17 @@ export default function ConfidentialitePage() {
         {/* CNIL */}
         <Card>
           <CardHeader>
-            <CardTitle>11. Reclamation aupres de la CNIL</CardTitle>
+            <CardTitle>11. Réclamation auprès de la CNIL</CardTitle>
           </CardHeader>
           <CardContent className="prose prose-gray max-w-none">
             <p>
-              Si vous estimez que le traitement de vos donnees personnelles constitue
-              une violation du RGPD, vous avez le droit d&apos;introduire une reclamation
-              aupres de la CNIL :
+              Si vous estimez que le traitement de vos données personnelles constitue
+              une violation du RGPD, vous avez le droit d&apos;introduire une réclamation
+              auprès de la CNIL :
             </p>
             <div className="bg-gray-50 p-4 rounded-lg not-prose">
-              <p className="font-semibold">Commission Nationale de l&apos;Informatique et des Libertes (CNIL)</p>
-              <p className="text-sm text-gray-600">3 Place de Fontenoy</p>
+              <p className="font-semibold">Commission nationale de l&apos;informatique et des libertés (CNIL)</p>
+              <p className="text-sm text-gray-600">3 place de Fontenoy</p>
               <p className="text-sm text-gray-600">TSA 80715</p>
               <p className="text-sm text-gray-600">75334 PARIS CEDEX 07</p>
               <a
@@ -462,24 +512,24 @@ export default function ConfidentialitePage() {
         {/* Security */}
         <Card>
           <CardHeader>
-            <CardTitle>12. Securite des donnees</CardTitle>
+            <CardTitle>12. Sécurité des données</CardTitle>
           </CardHeader>
           <CardContent className="prose prose-gray max-w-none">
             <p>
-              Nous mettons en oeuvre des mesures techniques et organisationnelles
-              appropriees pour proteger vos donnees :
+              Nous mettons en œuvre des mesures techniques et organisationnelles
+              appropriées pour protéger vos données :
             </p>
             <ul>
-              <li>Chiffrement des donnees en transit (HTTPS/TLS)</li>
+              <li>Chiffrement des données en transit (HTTPS/TLS)</li>
               <li>Chiffrement des mots de passe (bcrypt)</li>
-              <li>Acces restreint aux donnees (principe du moindre privilege)</li>
-              <li>Sauvegardes regulieres</li>
-              <li>Surveillance et detection des intrusions</li>
+              <li>Accès restreint aux données (principe du moindre privilège)</li>
+              <li>Sauvegardes régulières</li>
+              <li>Surveillance et détection des intrusions</li>
             </ul>
             <p>
-              En cas de violation de donnees susceptible d&apos;engendrer un risque eleve
-              pour vos droits et libertes, nous vous en informerons dans les meilleurs
-              delais, conformement a l&apos;article 34 du RGPD.
+              En cas de violation de données susceptible d&apos;engendrer un risque élevé
+              pour vos droits et libertés, nous vous en informerons dans les meilleurs
+              délais, conformément à l&apos;article 34 du RGPD.
             </p>
           </CardContent>
         </Card>
@@ -491,13 +541,13 @@ export default function ConfidentialitePage() {
           </CardHeader>
           <CardContent className="prose prose-gray max-w-none">
             <p>
-              Nous pouvons modifier cette politique de confidentialite a tout moment.
-              Les modifications importantes seront notifiees par email ou via une
+              Nous pouvons modifier cette politique de confidentialité à tout moment.
+              Les modifications importantes seront notifiées par e-mail ou via une
               notification sur le site.
             </p>
             <p>
-              Nous vous encourageons a consulter regulierement cette page. La date de
-              derniere mise a jour est indiquee en haut de ce document.
+              Nous vous encourageons à consulter régulièrement cette page. La date de
+              dernière mise à jour est indiquée en haut de ce document.
             </p>
           </CardContent>
         </Card>
@@ -509,16 +559,16 @@ export default function ConfidentialitePage() {
           </CardHeader>
           <CardContent className="prose prose-gray max-w-none">
             <p>
-              Pour toute question concernant cette politique de confidentialite ou
-              vos donnees personnelles, contactez-nous :
+              Pour toute question concernant cette politique de confidentialité ou
+              vos données personnelles, contactez-nous :
             </p>
             <div className="not-prose mt-4">
               <a
-                href="mailto:contact@totemavise.com"
+                href={`mailto:${contactEmail}`}
                 className="inline-flex items-center gap-2 px-4 py-2 bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition-colors"
               >
                 <Mail className="h-4 w-4" />
-                contact@totemavise.com
+                {contactEmail}
               </a>
             </div>
           </CardContent>

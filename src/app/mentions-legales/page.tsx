@@ -1,6 +1,12 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Scale, Building2, Server, FileText, Shield, AlertTriangle, Mail } from "lucide-react"
 import Link from "next/link"
+import {
+  LEGAL_IDENTITY,
+  legalIdentityDetails,
+  publicationDirectorName,
+  publisherLabel,
+} from "@/lib/legal-identity"
 
 export const metadata = {
   title: "Mentions légales — Totem Avisé",
@@ -10,6 +16,9 @@ export const metadata = {
 }
 
 export default function MentionsLegalesPage() {
+  const { contactEmail } = LEGAL_IDENTITY
+  const director = publicationDirectorName()
+
   return (
     <div className="container mx-auto px-4 py-12 max-w-4xl">
       <div className="text-center mb-12">
@@ -37,25 +46,40 @@ export default function MentionsLegalesPage() {
               Le site <strong>Totem Avisé</strong> accessible à l&apos;adresse
               www.totemavise.com est édité par :
             </p>
+            {/*
+              À trancher par l'éditeur : l'article 6-III de la LCEN demande à un éditeur
+              personne physique son nom, son domicile (adresse postale) et un numéro de
+              téléphone. Seule alternative prévue par la loi : l'éditeur non professionnel
+              peut rester anonyme du public en ne publiant que le nom, la dénomination et
+              l'adresse de l'hébergeur, à condition de lui avoir communiqué ses éléments
+              d'identification personnels. Aucune adresse ni aucun téléphone n'est inventé ici.
+            */}
             <div className="bg-gray-50 p-4 rounded-lg mt-4">
               <p className="mb-2">
-                <strong>Éditeur :</strong> Xavier Manzanares (personne physique)
+                <strong>Éditeur :</strong> {publisherLabel()}
               </p>
+              {legalIdentityDetails().map((row) => (
+                <p key={row.label} className="mb-2">
+                  <strong>{row.label} :</strong> {row.value}
+                </p>
+              ))}
               <p className="mb-2">
                 <strong>Email :</strong>{" "}
                 <a
-                  href="mailto:contact@totemavise.com"
+                  href={`mailto:${contactEmail}`}
                   className="text-primary hover:underline"
                 >
-                  contact@totemavise.com
+                  {contactEmail}
                 </a>
               </p>
             </div>
-            <div className="mt-4">
-              <p className="mb-2">
-                <strong>Directeur de la publication :</strong> Xavier Manzanares
-              </p>
-            </div>
+            {director && (
+              <div className="mt-4">
+                <p className="mb-2">
+                  <strong>Directeur de la publication :</strong> {director}
+                </p>
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -118,12 +142,12 @@ export default function MentionsLegalesPage() {
               Toute reproduction, représentation, modification, publication, adaptation
               de tout ou partie des éléments du site, quel que soit le moyen ou le
               procédé utilisé, est interdite sans autorisation écrite préalable de
-              Totem Avisé.
+              l&apos;éditeur.
             </p>
             <h4 className="font-semibold mt-4 mb-2">Marques et logos</h4>
             <p>
               Les marques, logos et signes distinctifs présents sur le site sont
-              la propriété de Totem Avisé ou font l&apos;objet d&apos;une
+              la propriété de l&apos;éditeur ou font l&apos;objet d&apos;une
               autorisation d&apos;utilisation. Toute utilisation non autorisée constitue
               une contrefaçon sanctionnée par les articles L.335-2 et suivants du
               Code de la Propriété Intellectuelle.
@@ -219,8 +243,15 @@ export default function MentionsLegalesPage() {
             </p>
             <div className="bg-blue-50 p-4 rounded-lg mt-4">
               <p className="text-sm">
-                <strong>Délégué à la Protection des Données (DPO) :</strong><br />
-                Email : contact@totemavise.com
+                <strong>Responsable du traitement :</strong> {publisherLabel()}
+                <br />
+                <strong>Pour exercer vos droits :</strong>{" "}
+                <a
+                  href={`mailto:${contactEmail}`}
+                  className="text-primary hover:underline"
+                >
+                  {contactEmail}
+                </a>
               </p>
             </div>
           </CardContent>
@@ -244,23 +275,8 @@ export default function MentionsLegalesPage() {
               seront seuls compétents.
             </p>
             <p className="mt-4">
-              Conformément aux dispositions du Code de la consommation concernant
-              le règlement amiable des litiges, l&apos;utilisateur peut recourir au
-              service de médiation suivant :
+              Le site est gratuit et ne propose aucune vente de biens ou de services.
             </p>
-            <div className="bg-gray-50 p-4 rounded-lg mt-4">
-              <p className="text-sm">
-                <strong>Plateforme de règlement en ligne des litiges :</strong><br />
-                <a
-                  href="https://ec.europa.eu/consumers/odr"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary hover:underline"
-                >
-                  https://ec.europa.eu/consumers/odr
-                </a>
-              </p>
-            </div>
           </CardContent>
         </Card>
 
@@ -281,16 +297,11 @@ export default function MentionsLegalesPage() {
               <p className="mb-2">
                 <strong>Par email :</strong>{" "}
                 <a
-                  href="mailto:contact@totemavise.com"
+                  href={`mailto:${contactEmail}`}
                   className="text-primary hover:underline"
                 >
-                  contact@totemavise.com
+                  {contactEmail}
                 </a>
-              </p>
-              <p className="mb-2">
-                <strong>Par courrier :</strong><br />
-                Totem Avisé — Xavier Manzanares<br />
-                France
               </p>
             </div>
           </CardContent>
@@ -300,11 +311,7 @@ export default function MentionsLegalesPage() {
         <Card className="bg-gray-50">
           <CardContent className="pt-6">
             <p className="text-sm text-gray-600 text-center">
-              <strong>Dernière mise à jour :</strong> {new Date().toLocaleDateString("fr-FR", {
-                day: "numeric",
-                month: "long",
-                year: "numeric"
-              })}
+              <strong>Dernière mise à jour :</strong> 6 décembre 2026
             </p>
           </CardContent>
         </Card>

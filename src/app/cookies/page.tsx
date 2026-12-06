@@ -49,10 +49,10 @@ export default function CookiesPage() {
       id: "essential",
       name: "Cookies essentiels",
       description:
-        "Ces cookies sont necessaires au fonctionnement du site. Ils permettent d'utiliser les fonctionnalites de base comme la navigation et l'acces aux zones securisees.",
+        "Ces cookies sont nécessaires au fonctionnement du site. Ils permettent d’utiliser les fonctionnalités de base comme la navigation et l’accès aux zones sécurisées.",
       required: true,
       unused: false,
-      examples: ["Session utilisateur", "Preferences de langue", "Securite"],
+      examples: ["Session utilisateur", "Préférences d’affichage", "Sécurité"],
     },
     {
       id: "analytics",
@@ -169,7 +169,7 @@ export default function CookiesPage() {
               {persisted ? "Préférences sauvegardées" : "Préférences appliquées"}
             </>
           ) : (
-            "Sauvegarder mes preferences"
+            "Sauvegarder mes préférences"
           )}
         </Button>
       </div>
@@ -181,16 +181,16 @@ export default function CookiesPage() {
         </CardHeader>
         <CardContent className="prose prose-sm text-gray-600">
           <p>
-            Pour plus d&apos;informations sur la facon dont nous utilisons vos donnees,
+            Pour plus d&apos;informations sur la façon dont nous utilisons vos données,
             consultez notre{" "}
             <a href="/confidentialite" className="text-primary hover:underline">
-              Politique de Confidentialite
+              Politique de confidentialité
             </a>
             .
           </p>
           <p>
-            Conformement au RGPD, vous avez le droit de retirer votre consentement
-            a tout moment en modifiant vos preferences sur cette page.
+            Conformément au RGPD, vous avez le droit de retirer votre consentement
+            à tout moment en modifiant vos préférences sur cette page.
             Le retrait arrête les nouvelles mesures ; il n’efface pas les données déjà transmises.
           </p>
         </CardContent>
