@@ -12,6 +12,11 @@ import { NOEL_FILMS_PATH, NOEL_GAMES_PATH } from "./pages"
 //     a game « about » Christmas is not enough: the gift list has its own
 //     rules (PEGI on the box, current console, age ≤ the oldest band).
 //   - Nothing at all outside November–December (isChristmasSeason).
+//   - Nothing on a title that fails the Christmas guard (./family-safe.ts:
+//     horror, frightening, dark tone, graphic violence, unverified). A
+//     « nos sélections par âge » invite on Violent Night 2's fiche reads as
+//     an endorsement. The caller passes the verdict (`isFamilySafe`); the gift
+//     list is itself guarded, so a game needs both.
 
 export const NOEL_FICHE_LINK_TITLE = "Noël en famille : nos sélections par âge"
 
@@ -30,9 +35,10 @@ export interface NoelFicheCandidate {
 
 export function noelFicheLink(
   media: NoelFicheCandidate,
-  opts: { month0: number; isGiftGame: boolean },
+  opts: { month0: number; isGiftGame: boolean; isFamilySafe: boolean },
 ): NoelFicheLink | null {
   if (!isChristmasSeason(opts.month0)) return null
+  if (opts.isFamilySafe !== true) return null
 
   if ((media.type === "MOVIE" || media.type === "TV") && isChristmasThemed(media)) {
     return {

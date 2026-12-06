@@ -71,7 +71,8 @@ export default async function JeuxAOffrirPage() {
             Chaque jeu est rangé selon le plus strict des deux : un jeu PEGI 12 ne se retrouve
             jamais chez les 9-11 ans. Tous sortent sur une console actuelle (Switch, Switch 2,
             PS5 ou Xbox Series). Dans chaque tranche, quelques sorties récentes passent devant,
-            puis les jeux les mieux notés. Quand un jeu vend des achats intégrés, la carte le
+            puis les jeux les mieux notés. Les jeux d&apos;horreur, ceux qui font vraiment peur
+            et les jeux très violents n&apos;y figurent pas. Quand un jeu vend des achats intégrés, la carte le
             signale ; la fiche précise le reste : jeu en ligne, ce qui peut gêner selon
             l&apos;âge.
           </p>

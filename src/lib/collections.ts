@@ -2,6 +2,14 @@ import { cache } from "react"
 import { prisma } from "@/lib/prisma"
 import { COLLECTIONS, getCollectionDef, type CollectionDef, type CollectionQuery } from "@/lib/collections-data"
 import { NON_POSTER_URLS } from "@/lib/media-route"
+import { isChristmasThemed } from "@/lib/seasonal"
+import { NOEL_COLLECTION_ID } from "@/lib/noel/pages"
+import {
+  CHRISTMAS_GUARD_SELECT,
+  christmasExclusionReasons,
+  isChristmasFamilySafe,
+  type ChristmasGuardItem,
+} from "@/lib/noel/family-safe"
 
 // Server-side collection fetchers — shared by the /collections pages (server
 // components since July 2026: the lists must be in the crawled HTML) and the
@@ -72,8 +80,56 @@ function toItem(item: RawItem): CollectionItem {
     expertAgeRec: item.expertAgeRec,
     genres: item.genres,
     synopsisFr: item.synopsisFr,
-    contentMetrics: item.contentMetrics,
+    // Picked, not passed through: the Christmas guard reads more metrics
+    // than the page shows, and they must not leak into /api/collections.
+    contentMetrics: item.contentMetrics
+      ? { violence: item.contentMetrics.violence, positiveMessages: item.contentMetrics.positiveMessages }
+      : null,
   }
+}
+
+// ── Christmas guard ─────────────────────────────────────────────────────
+// A Christmas collection (« Films de Noël en famille ») is a Christmas
+// surface: every title goes through isChristmasFamilySafe, hand-picked ones
+// included — the rule wins over the pick. A dropped curated title is logged
+// (Vercel logs) so the list can be edited rather than silently shrink.
+
+export function isChristmasCollection(collection: Pick<CollectionDef, "id" | "title">): boolean {
+  return collection.id === NOEL_COLLECTION_ID || isChristmasThemed({ title: collection.title })
+}
+
+const GUARDED_ITEM_SELECT = {
+  ...ITEM_SELECT,
+  topics: true,
+  isEnriched: true,
+  contentMetrics: {
+    select: {
+      violence: true,
+      positiveMessages: true,
+      toneTags: true,
+      sensitiveWarnings: true,
+      enrichmentConfidence: true,
+    },
+  },
+} as const satisfies Record<keyof typeof CHRISTMAS_GUARD_SELECT, unknown>
+
+/** Curated ids of a Christmas collection that the guard keeps, in order. */
+export function christmasSafeCuratedIds(
+  ids: readonly string[],
+  rows: readonly ({ id: string; title: string } & ChristmasGuardItem)[],
+  collectionId: string,
+): string[] {
+  const byId = new Map(rows.map((r) => [r.id, r]))
+  return ids.filter((id) => {
+    const row = byId.get(id)
+    if (!row) return false
+    const reasons = christmasExclusionReasons(row)
+    if (reasons.length > 0) {
+      console.warn(`[noel] « ${row.title} » retiré de la collection ${collectionId} : ${reasons.join(", ")}`)
+      return false
+    }
+    return true
+  })
 }
 
 function buildWhereClause(query: CollectionQuery) {
@@ -97,13 +153,13 @@ function buildWhereClause(query: CollectionQuery) {
 }
 
 /** Fetch specific items by ID, preserving the curated order. */
-async function getCuratedItems(ids: string[]): Promise<CollectionItem[]> {
+async function getCuratedItems(ids: string[], christmasGuardFor: string | null): Promise<CollectionItem[]> {
   const items = await prisma.mediaItem.findMany({
     where: { id: { in: ids } },
-    select: ITEM_SELECT,
+    select: GUARDED_ITEM_SELECT,
   })
   const itemMap = new Map(items.map((item) => [item.id, item]))
-  return ids
+  return (christmasGuardFor ? christmasSafeCuratedIds(ids, items, christmasGuardFor) : ids)
     .map((id) => itemMap.get(id))
     .filter((i): i is NonNullable<typeof i> => Boolean(i))
     .map(toItem)
@@ -121,7 +177,11 @@ function weightedRating(rating: number | null, votes: number | null): number {
 }
 
 /** Fetch items dynamically via query filters. */
-async function getDynamicItems(query: CollectionQuery, limit: number): Promise<CollectionItem[]> {
+async function getDynamicItems(
+  query: CollectionQuery,
+  limit: number,
+  christmasGuard = false,
+): Promise<CollectionItem[]> {
   const where = buildWhereClause(query)
   // Quality gates. Expert-only, like every curated surface: a provisional
   // age is a genre guess and can't headline « Meilleurs films 2026 ».
@@ -132,7 +192,7 @@ async function getDynamicItems(query: CollectionQuery, limit: number): Promise<C
 
   const raw = await prisma.mediaItem.findMany({
     where,
-    select: { ...ITEM_SELECT, tmdbRating: true, tmdbVoteCount: true },
+    select: { ...GUARDED_ITEM_SELECT, tmdbRating: true, tmdbVoteCount: true },
     orderBy: [
       { tmdbRating: { sort: "desc", nulls: "last" } },
       { releaseDate: "desc" },
@@ -140,6 +200,7 @@ async function getDynamicItems(query: CollectionQuery, limit: number): Promise<C
     take: limit * 3,
   })
   return raw
+    .filter((r) => !christmasGuard || isChristmasFamilySafe(r))
     .sort(
       (a, b) =>
         weightedRating(b.tmdbRating, b.tmdbVoteCount) - weightedRating(a.tmdbRating, a.tmdbVoteCount),
@@ -152,9 +213,10 @@ export const getCollectionWithItems = cache(
   async (id: string): Promise<{ collection: CollectionDef; items: CollectionItem[] } | null> => {
     const collection = getCollectionDef(id)
     if (!collection) return null
+    const christmas = isChristmasCollection(collection)
     const items = collection.curatedIds
-      ? await getCuratedItems(collection.curatedIds)
-      : await getDynamicItems(collection.query!, collection.limit)
+      ? await getCuratedItems(collection.curatedIds, christmas ? collection.id : null)
+      : await getDynamicItems(collection.query!, collection.limit, christmas)
     return { collection, items }
   },
 )
@@ -167,18 +229,24 @@ export const getCollectionSummaries = cache(async (): Promise<CollectionSummary[
       let posters: string[] = []
 
       if (collection.curatedIds) {
+        const christmas = isChristmasCollection(collection)
         const items = await prisma.mediaItem.findMany({
           where: { id: { in: collection.curatedIds }, posterUrl: { not: null } },
-          select: { id: true, posterUrl: true },
+          select: { id: true, title: true, posterUrl: true, ...CHRISTMAS_GUARD_SELECT },
         })
-        count = collection.curatedIds.length
+        // Same guard as the collection page: the homepage strip's preview
+        // posters and count never show a title the page itself drops.
+        const ids = christmas
+          ? christmasSafeCuratedIds(collection.curatedIds, items, collection.id)
+          : collection.curatedIds
+        count = ids.length
         const itemMap = new Map(items.map((i) => [i.id, i.posterUrl]))
-        posters = collection.curatedIds
+        posters = ids
           .map((id) => itemMap.get(id))
           .filter((p): p is string => Boolean(p))
           .slice(0, 4)
       } else if (collection.query) {
-        const items = await getDynamicItems(collection.query, collection.limit)
+        const items = await getDynamicItems(collection.query, collection.limit, isChristmasCollection(collection))
         count = items.length
         posters = items
           .map((i) => i.posterUrl)

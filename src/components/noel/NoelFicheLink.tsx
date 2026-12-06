@@ -1,8 +1,9 @@
 import Link from "next/link"
 import { ArrowRight, TreePine } from "lucide-react"
-import { isChristmasSeason } from "@/lib/seasonal"
+import { isChristmasSeason, isChristmasThemed } from "@/lib/seasonal"
 import { noelFicheLink } from "@/lib/noel/fiche-link"
 import { isNoelGiftGame } from "@/lib/noel/gift-membership"
+import { isMediaChristmasFamilySafe } from "@/lib/noel/family-safe-lookup"
 
 // In-season link card on a fiche, towards the /noel page that fits it (rules
 // in @/lib/noel/fiche-link). Server component: the link is in the crawled
@@ -46,8 +47,20 @@ export async function NoelFicheLink({
 }) {
   // Checked first: out of season, a game fiche makes no lookup at all.
   if (!isChristmasSeason()) return null
-  const isGiftGame = type === "GAME" ? await isNoelGiftGame(mediaId) : false
-  const link = noelFicheLink({ type, title, genres, topics }, { month0: new Date().getMonth(), isGiftGame })
+  const isGame = type === "GAME"
+  const isGiftGame = isGame ? await isNoelGiftGame(mediaId) : false
+  // Christmas guard: the gift list is already guarded, so a game's verdict is
+  // its membership; a Christmas film or series reads its own row (one query,
+  // only on those fiches, only in season).
+  const isFamilySafe = isGame
+    ? isGiftGame
+    : (type === "MOVIE" || type === "TV") && isChristmasThemed({ title, genres, topics })
+      ? await isMediaChristmasFamilySafe(mediaId)
+      : false
+  const link = noelFicheLink(
+    { type, title, genres, topics },
+    { month0: new Date().getMonth(), isGiftGame, isFamilySafe },
+  )
   if (!link) return null
 
   const c = PALETTES[variant]

@@ -117,7 +117,10 @@ export interface FicheBlogCandidate {
   toneTags?: readonly string[] | null
 }
 
-export function fearAxis(media: FicheBlogCandidate): number {
+/** The fields the fear axis reads — also used by the Christmas guard (src/lib/noel/family-safe.ts). */
+export type FearSignals = Pick<FicheBlogCandidate, "sensitiveWarnings" | "enrichmentConfidence" | "toneTags">
+
+export function fearAxis(media: FearSignals): number {
   const confident = (media.enrichmentConfidence ?? 0) >= WARNINGS_MIN_CONFIDENCE
   const warnings = confident
     ? new Set((media.sensitiveWarnings ?? []).map(fold).filter((w) => FEAR_WARNINGS.has(w))).size
@@ -125,7 +128,7 @@ export function fearAxis(media: FicheBlogCandidate): number {
   return warnings + (hasFearTone(media) ? 2 : 0)
 }
 
-function hasFearTone(media: FicheBlogCandidate): boolean {
+function hasFearTone(media: FearSignals): boolean {
   return (media.toneTags ?? []).some((t) => fold(t) === fold(FEAR_TONE))
 }
 
