@@ -15,6 +15,24 @@
 - No secret in a client component; no debug setting left on in production.
 - Never skip or weaken a check to get CI green.
 
+## Open work (2026-12-06)
+- **Christmas surfaces guard** (Xavier, 6 Dec: no horror, frightening or violent title on
+  anything linked to Christmas). Local branch, not pushed. `src/lib/noel/family-safe.ts`
+  (`isChristmasFamilySafe`) wired into /noel (cinema cap 12 → 10), /noel/films-en-famille,
+  /noel/jeux-video-a-offrir (→ gift-article blog link + game Noël card), the « Films de
+  Noël en famille » collection (hand-picked ids too) and the fiche `NoelFicheLink`. Rules
+  and surfaces in CLAUDE.md (« Christmas surfaces guard »).
+  - **For Xavier:** the guard drops the hand-picked « L'Étrange Noël de monsieur Jack »
+    (three fear flags: scènes effrayantes, images dérangeantes, suspense) from the
+    collection and the films page. Keep it out (rule wins) or remove its id from
+    `curatedIds` in `src/lib/collections-data.ts` so the list says what it shows — no
+    per-title exception exists, on purpose.
+  - Known gap: the per-band « Voir tout » links of /noel/films-en-famille point at
+    `/films/recherche` (topics Noël + maxAge + excluded genres) and the hub's « Voir tout »
+    at `/films?sort=cinema&maxAge=10`. Those are generic search/catalogue pages, not
+    Christmas surfaces; the guard cannot be expressed in URL params, so a frightening
+    Christmas title can still appear there.
+
 ## Open work (2026-11-27)
 - **Heartbeat names every missed job and re-dispatches it** (approved by Xavier after 22–23
   Nov, when GitHub delayed/dropped scheduled runs 6–9 h and the old canary rule said

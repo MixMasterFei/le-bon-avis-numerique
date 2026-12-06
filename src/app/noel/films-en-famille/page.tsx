@@ -76,7 +76,8 @@ export default async function FilmsDeNoelPage() {
             langage, les messages, et la raison de l&apos;âge retenu. Dans chaque tranche, les
             films les plus appréciés passent en premier. Les films d&apos;horreur, les
             thrillers et les polars qui se passent à Noël n&apos;y figurent pas, pas plus que
-            les films dont l&apos;âge n&apos;a pas encore été vérifié.
+            les films qui font vraiment peur, les films violents et ceux dont l&apos;âge
+            n&apos;a pas encore été vérifié.
           </p>
           <NoelBandNav groups={groups} />
         </header>

@@ -6,6 +6,7 @@ import { guideKeyForTitle } from "@/lib/game-guides"
 import { isGuideReleased } from "@/lib/game-guide-flag"
 import { getCinemaMovies } from "@/lib/cinema"
 import { hasInGamePurchases } from "@/lib/game-practical-sheet"
+import { CHRISTMAS_GUARD_SELECT, isChristmasFamilySafe } from "./family-safe"
 import {
   NOEL_AGE_BANDS,
   dropAddOns,
@@ -27,6 +28,11 @@ import {
 //
 // Both lists are expert-only: `isEnriched: true`, like every curated surface
 // (a provisional age is a genre guess and can't be a family recommendation).
+//
+// Every list here goes through the Christmas guard (./family-safe.ts: no
+// horror, frightening, dark or violent title on a Noël surface) BEFORE
+// ranking and banding, so the next title takes a dropped one's slot and the
+// JSON-LD (built from the same groups) always matches what is rendered.
 
 const OLDEST = NOEL_AGE_BANDS[NOEL_AGE_BANDS.length - 1].max
 
@@ -102,17 +108,16 @@ export async function fetchChristmasFilmsByBand(now: Date = new Date()): Promise
         releaseDate: true,
         expertAgeRec: true,
         officialRating: true,
-        genres: true,
-        topics: true,
         tmdbRating: true,
         tmdbVoteCount: true,
+        ...CHRISTMAS_GUARD_SELECT,
       },
       take: 600,
     }),
   )
 
   const ranked = rows
-    .filter((r) => isChristmasThemed(r))
+    .filter((r) => isChristmasThemed(r) && isChristmasFamilySafe(r))
     .map((r) => ({ ...r, score: weightedRating(r.tmdbRating, r.tmdbVoteCount, 200, 6.5) }))
     .sort((a, b) => b.score - a.score)
 
@@ -170,6 +175,10 @@ export async function fetchGiftGamesByBand(now: Date = new Date()): Promise<Band
         tmdbVoteCount: true,
         gameInGamePurchases: true,
         pegiDescriptors: true,
+        // Horror theme, fear tone, gore, violence ≥ 4: off the gift page (the
+        // PEGI floor above stays as is). The fiches' gift-article link and
+        // Noël card read this list (./gift-membership.ts), so they follow.
+        ...CHRISTMAS_GUARD_SELECT,
       },
       take: 1500,
     }),
@@ -177,7 +186,7 @@ export async function fetchGiftGamesByBand(now: Date = new Date()): Promise<Band
 
   const pool = dropAddOns(
     rows
-      .filter((r) => onCurrentConsole(r.platforms))
+      .filter((r) => onCurrentConsole(r.platforms) && isChristmasFamilySafe(r))
       .map((r) => ({
         ...r,
         effectiveAge: effectiveGameAge(r.expertAgeRec, r.officialRating),
@@ -214,17 +223,34 @@ export async function fetchGiftGamesByBand(now: Date = new Date()): Promise<Band
   }))
 }
 
-export const NOEL_CINEMA_MAX_AGE = 12
+/** « Au cinéma en ce moment, avec les enfants » cap — 12 → 10 on 6 Dec 2026 (Xavier). */
+export const NOEL_CINEMA_MAX_AGE = 10
 
-/** Films en salle pour les vacances : fiche vérifiée, âge ≤ 12 ans. Never throws. */
+/**
+ * Films en salle pour les vacances : fiche vérifiée, âge ≤ 10 ans, passés au
+ * garde-fou de Noël. The cinema rows carry no warnings, so the guard's fields
+ * are read for the candidates. Never throws; when they cannot be read the
+ * list is empty — never unguarded.
+ */
 export async function fetchHolidayCinemaPicks(limit = 10): Promise<NoelCard[]> {
   let movies: Awaited<ReturnType<typeof getCinemaMovies>> = []
+  let safeIds: Set<string>
   try {
     movies = await getCinemaMovies({ maxAge: NOEL_CINEMA_MAX_AGE })
+    const candidateIds = movies.filter((m) => m.inDatabase && !m.isProvisional).map((m) => m.id)
+    if (candidateIds.length === 0) return []
+    const rows = await withPrismaRetry(() =>
+      prisma.mediaItem.findMany({
+        where: { id: { in: candidateIds } },
+        select: { id: true, ...CHRISTMAS_GUARD_SELECT },
+      }),
+    )
+    safeIds = new Set(rows.filter((r) => isChristmasFamilySafe(r)).map((r) => r.id))
   } catch {
     return []
   }
-  return familyCinemaPicks(movies, NOEL_CINEMA_MAX_AGE, limit).map((m) => ({
+  const guarded = movies.filter((m) => safeIds.has(m.id))
+  return familyCinemaPicks(guarded, NOEL_CINEMA_MAX_AGE, limit).map((m) => ({
     id: m.id,
     type: "MOVIE" as const,
     title: m.title,

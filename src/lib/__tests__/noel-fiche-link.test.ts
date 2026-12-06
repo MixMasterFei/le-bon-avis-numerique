@@ -21,29 +21,29 @@ describe("noelFicheLink — which fiches carry the « Noël en famille » card",
 
   it("links a Christmas film to the films page, in November and December only", () => {
     for (const month0 of [NOVEMBER, DECEMBER]) {
-      expect(noelFicheLink(grinch, { month0, isGiftGame: false })).toMatchObject({
+      expect(noelFicheLink(grinch, { month0, isGiftGame: false, isFamilySafe: true })).toMatchObject({
         href: NOEL_FILMS_PATH,
         title: NOEL_FICHE_LINK_TITLE,
       })
     }
-    expect(noelFicheLink(grinch, { month0: JANUARY, isGiftGame: false })).toBeNull()
-    expect(noelFicheLink(grinch, { month0: AUGUST, isGiftGame: false })).toBeNull()
+    expect(noelFicheLink(grinch, { month0: JANUARY, isGiftGame: false, isFamilySafe: true })).toBeNull()
+    expect(noelFicheLink(grinch, { month0: AUGUST, isGiftGame: false, isFamilySafe: true })).toBeNull()
   })
 
   it("uses the seasonal matcher: topics count, not just the title", () => {
     // « Scrooge » (2026) is matched by its title; a fiche whose only signal is
     // the enrichment topic is matched too.
-    expect(noelFicheLink({ type: "MOVIE", title: "Scrooge", genres: [], topics: [] }, { month0: DECEMBER, isGiftGame: false })?.href).toBe(NOEL_FILMS_PATH)
+    expect(noelFicheLink({ type: "MOVIE", title: "Scrooge", genres: [], topics: [] }, { month0: DECEMBER, isGiftGame: false, isFamilySafe: true })?.href).toBe(NOEL_FILMS_PATH)
     expect(
       noelFicheLink(
         { type: "MOVIE", title: "Elmo et Mark Rober fêtent Sesamoël", genres: [], topics: ["Noël"] },
-        { month0: DECEMBER, isGiftGame: false },
+        { month0: DECEMBER, isGiftGame: false, isFamilySafe: true },
       )?.href,
     ).toBe(NOEL_FILMS_PATH)
   })
 
   it("links Christmas series to the films page as well", () => {
-    expect(noelFicheLink({ type: "TV", title: "Une série", topics: ["noel"] }, { month0: NOVEMBER, isGiftGame: false })?.href).toBe(NOEL_FILMS_PATH)
+    expect(noelFicheLink({ type: "TV", title: "Une série", topics: ["noel"] }, { month0: NOVEMBER, isGiftGame: false, isFamilySafe: true })?.href).toBe(NOEL_FILMS_PATH)
   })
 
   it("leaves a non-Christmas film without a card", () => {
@@ -51,22 +51,32 @@ describe("noelFicheLink — which fiches carry the « Noël en famille » card",
     expect(
       noelFicheLink(
         { type: "MOVIE", title: "La Reine des neiges", genres: ["Animation"], topics: ["Magie", "Contes"] },
-        { month0: DECEMBER, isGiftGame: false },
+        { month0: DECEMBER, isGiftGame: false, isFamilySafe: true },
       ),
     ).toBeNull()
   })
 
   it("links a game only when the gift page lists it — a Christmas title is not enough", () => {
     const game = { type: "GAME", title: "Super Mario Odyssey", genres: ["Plateforme"], topics: [] }
-    expect(noelFicheLink(game, { month0: DECEMBER, isGiftGame: true })?.href).toBe(NOEL_GAMES_PATH)
-    expect(noelFicheLink(game, { month0: DECEMBER, isGiftGame: false })).toBeNull()
-    expect(noelFicheLink({ ...game, title: "Christmas Game" }, { month0: DECEMBER, isGiftGame: false })).toBeNull()
-    expect(noelFicheLink(game, { month0: AUGUST, isGiftGame: true })).toBeNull()
+    expect(noelFicheLink(game, { month0: DECEMBER, isGiftGame: true, isFamilySafe: true })?.href).toBe(NOEL_GAMES_PATH)
+    expect(noelFicheLink(game, { month0: DECEMBER, isGiftGame: false, isFamilySafe: true })).toBeNull()
+    expect(noelFicheLink({ ...game, title: "Christmas Game" }, { month0: DECEMBER, isGiftGame: false, isFamilySafe: true })).toBeNull()
+    expect(noelFicheLink(game, { month0: AUGUST, isGiftGame: true, isFamilySafe: true })).toBeNull()
+  })
+
+  it("never invites to the Noël selections from a title that fails the Christmas guard", () => {
+    // Violent Night 2 / Scrooge (2026): Christmas-themed, but a « nos
+    // sélections par âge » card on their fiche reads as an endorsement.
+    const violentNight = { type: "MOVIE", title: "Violent Night 2", genres: ["Action"], topics: ["Noël"] }
+    expect(noelFicheLink(violentNight, { month0: DECEMBER, isGiftGame: false, isFamilySafe: false })).toBeNull()
+    expect(noelFicheLink(violentNight, { month0: DECEMBER, isGiftGame: false, isFamilySafe: true })?.href).toBe(NOEL_FILMS_PATH)
+    const game = { type: "GAME", title: "Hades II", genres: [], topics: [] }
+    expect(noelFicheLink(game, { month0: DECEMBER, isGiftGame: true, isFamilySafe: false })).toBeNull()
   })
 
   it("never links books, mangas or apps", () => {
     for (const type of ["BOOK", "MANGA", "APP"]) {
-      expect(noelFicheLink({ type, title: "Un conte de Noël", topics: ["Noël"] }, { month0: DECEMBER, isGiftGame: true })).toBeNull()
+      expect(noelFicheLink({ type, title: "Un conte de Noël", topics: ["Noël"] }, { month0: DECEMBER, isGiftGame: true, isFamilySafe: true })).toBeNull()
     }
   })
 })

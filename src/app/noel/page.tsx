@@ -109,7 +109,7 @@ export default async function NoelHubPage() {
               </h2>
               <p className="mt-1 text-sm" style={{ color: p.ink2 }}>
                 Les films à l&apos;affiche dont nous avons vérifié l&apos;âge, jusqu&apos;à{" "}
-                {NOEL_CINEMA_MAX_AGE} ans.
+                {NOEL_CINEMA_MAX_AGE} ans, sans film qui fait peur ni film violent.
               </p>
             </div>
             <Link
