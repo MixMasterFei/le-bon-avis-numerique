@@ -257,6 +257,17 @@ export async function getMovieDetails(movieId: number): Promise<TMDBMovieDetails
   })
 }
 
+export type TMDBReleaseDates = NonNullable<TMDBMovieDetails["release_dates"]>
+
+/**
+ * Release dates of a movie per country (type 1 = premiere, 2 = limited, 3 =
+ * theatrical…). Light call, cached 1 h like every tmdbFetch — used to read
+ * the French theatrical date of a film in now_playing (avant-première label).
+ */
+export async function getMovieReleaseDates(movieId: number): Promise<TMDBReleaseDates> {
+  return tmdbFetch<TMDBReleaseDates>(`/movie/${movieId}/release_dates`)
+}
+
 /**
  * Get popular movies in France
  */

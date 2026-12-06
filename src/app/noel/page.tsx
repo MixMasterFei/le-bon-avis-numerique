@@ -3,8 +3,9 @@ import type { Metadata } from "next"
 import { ArrowRight, ChevronRight } from "lucide-react"
 import { APERCU_PALETTE } from "@/components/home-v2/apercuTheme"
 import { NoelCardGrid } from "@/components/noel/NoelBandSections"
-import { fetchHolidayCinemaPicks, NOEL_CINEMA_MAX_AGE } from "@/lib/noel/queries"
+import { fetchHolidayCinema, NOEL_CINEMA_MAX_AGE } from "@/lib/noel/queries"
 import { NOEL_HUB_PATH, noelCrossLinks } from "@/lib/noel/pages"
+import { NOEL_CINEMA_PATH } from "@/lib/noel/see-all"
 import { noelBreadcrumbJsonLd, noelItemListJsonLd, NOEL_BASE_URL } from "@/lib/noel/structured-data"
 
 // The cinema block reads the theatre listings live (cached one hour there);
@@ -31,7 +32,8 @@ export const metadata: Metadata = {
 
 export default async function NoelHubPage() {
   const p = APERCU_PALETTE
-  const cinema = await fetchHolidayCinemaPicks()
+  const cinemaResult = await fetchHolidayCinema(NOEL_CINEMA_MAX_AGE, 10)
+  const cinema = cinemaResult.status === "ok" ? cinemaResult.items : []
 
   const breadcrumb = noelBreadcrumbJsonLd([{ name: "Noël en famille", path: NOEL_HUB_PATH }])
   const itemList =
@@ -113,7 +115,7 @@ export default async function NoelHubPage() {
               </p>
             </div>
             <Link
-              href={`/films?sort=cinema&maxAge=${NOEL_CINEMA_MAX_AGE}`}
+              href={NOEL_CINEMA_PATH}
               className="text-sm font-semibold hover:opacity-70"
               style={{ color: p.accent }}
             >
@@ -124,10 +126,9 @@ export default async function NoelHubPage() {
             <NoelCardGrid items={cinema} />
           ) : (
             <p className="text-sm" style={{ color: p.ink2 }}>
-              Les séances du moment sont momentanément indisponibles.{" "}
-              <Link href="/films?sort=cinema" className="font-semibold" style={{ color: p.accent }}>
-                Voir les films à l&apos;affiche
-              </Link>
+              {cinemaResult.status === "unavailable"
+                ? "Les séances du moment sont momentanément indisponibles. Revenez dans quelques minutes."
+                : "Aucun film à l'affiche ne correspond à nos critères pour les enfants en ce moment."}
             </p>
           )}
         </section>

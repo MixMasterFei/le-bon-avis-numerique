@@ -27,11 +27,24 @@
     collection and the films page. Keep it out (rule wins) or remove its id from
     `curatedIds` in `src/lib/collections-data.ts` so the list says what it shows — no
     per-title exception exists, on purpose.
-  - Known gap: the per-band « Voir tout » links of /noel/films-en-famille point at
-    `/films/recherche` (topics Noël + maxAge + excluded genres) and the hub's « Voir tout »
-    at `/films?sort=cinema&maxAge=10`. Those are generic search/catalogue pages, not
-    Christmas surfaces; the guard cannot be expressed in URL params, so a frightening
-    Christmas title can still appear there.
+  - ~~Known gap: the « Voir tout » links landed on `/films/recherche` and
+    `/films?sort=cinema`, which never ran the guard.~~ **Closed 6 Dec** (local branch
+    `guardian/noel-see-all`): they now go to two guarded routes, `/noel/au-cinema` (cap 10)
+    and `/noel/films-en-famille/tous?age=N` (cap 14) — `src/lib/noel/see-all.ts`, shell
+    `src/components/noel/NoelSeeAll.tsx`. A route rather than a `noel=1` param: the generic
+    pages have four data paths (cinema, DB browse, family re-rank, the public client fetch
+    to `/api/db/movies` / `/api/filter/smart`) and four URL builders, one forgotten and the
+    list is unguarded again. Both pages are noindex,follow and out of the sitemap — Growth
+    may want `/noel/au-cinema` indexed. A test scans `src/{app,components,lib}/noel` for any
+    link to a generic listing. The Christmas pages still link the editorial `/jeux/quel-age`
+    and `/collections/top-jeux-famille` (gift page footer): not listings by filter, left as
+    they are — flag if Xavier wants them guarded too.
+  - Same branch: the Noël cinema lists label a film in the French now_playing list but not
+    yet released in France « Avant-première · sortie le 9 décembre » (FR theatrical date
+    from the film's release dates, `avantPremiereLabel` in `src/lib/cinema-policy.ts`), or
+    « En avant-première » when no French date can be vouched for. Not applied to the
+    generic `/films?sort=cinema` rail (its own « Avant-prem. » corner label reads the
+    now_playing date only — the Wildwood US-date case can still slip there).
 
 ## Open work (2026-11-27)
 - **Heartbeat names every missed job and re-dispatches it** (approved by Xavier after 22–23

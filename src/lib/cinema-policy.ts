@@ -190,3 +190,68 @@ export function selectUpcomingCinema<
     .filter((m) => getCinemaReleaseBucket(m.release_date, now) === "upcoming")
     .sort((a, b) => (a.release_date || "").localeCompare(b.release_date || ""))
 }
+
+// ── « Avant-première » label (6 Dec 2026, Xavier) ─────────────────────────
+// TMDB now_playing (region=FR) also lists films shown in avant-première before
+// their French release. On a « ce qui passe en salle » list they must not look
+// like they are on general release: « Avant-première · sortie le 9 décembre ».
+//
+// Source of the French date: the film's own release dates, FR entry, type 3
+// (theatrical) — the earliest one. The now_playing `release_date` (what
+// `cinemaRecencyFactor` reads) can be the film's PRIMARY date: Wildwood
+// carried its US date (23 Oct) while its French release is 9 Dec. So:
+//   - French theatrical date known → label only if it is still ahead, with it;
+//   - none known (no FR entry, or the lookup failed) but the now_playing date
+//     is ahead → « En avant-première », never a date we cannot vouch for;
+//   - otherwise nothing.
+
+/** Shape of TMDB's `/movie/{id}/release_dates` answer (prisma- and fetch-free). */
+export interface ReleaseDatesByCountry {
+  results: {
+    iso_3166_1: string
+    release_dates: { release_date: string; type: number }[]
+  }[]
+}
+
+const TMDB_THEATRICAL_RELEASE = 3
+
+/** Earliest French theatrical release (YYYY-MM-DD), or null when TMDB has none. */
+export function frenchTheatricalReleaseDate(releaseDates: ReleaseDatesByCountry | null | undefined): string | null {
+  const fr = releaseDates?.results?.find((r) => r.iso_3166_1 === "FR")
+  const dates = (fr?.release_dates ?? [])
+    .filter((d) => d.type === TMDB_THEATRICAL_RELEASE)
+    .map((d) => (d.release_date ?? "").slice(0, 10))
+    .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+    .sort()
+  return dates[0] ?? null
+}
+
+const FRENCH_MONTHS = [
+  "janvier", "février", "mars", "avril", "mai", "juin",
+  "juillet", "août", "septembre", "octobre", "novembre", "décembre",
+] as const
+
+/** « 9 décembre », « 1er janvier 2027 » (the year only when it is not the current one). */
+export function formatFrenchReleaseDay(isoDate: string, now = new Date()): string {
+  const [y, m, d] = isoDate.slice(0, 10).split("-").map(Number)
+  const day = d === 1 ? "1er" : String(d)
+  const year = y !== now.getUTCFullYear() ? ` ${y}` : ""
+  return `${day} ${FRENCH_MONTHS[m - 1]}${year}`
+}
+
+/**
+ * Label of a now_playing film not yet released in France, else null.
+ * `frReleaseDates` null = not read (lookup failed or not attempted).
+ */
+export function avantPremiereLabel(
+  movie: { nowPlayingReleaseDate: string | null | undefined; frReleaseDates: ReleaseDatesByCountry | null | undefined },
+  now = new Date(),
+): string | null {
+  const frDate = frenchTheatricalReleaseDate(movie.frReleaseDates)
+  if (frDate) {
+    return getCinemaReleaseBucket(frDate, now) === "upcoming"
+      ? `Avant-première · sortie le ${formatFrenchReleaseDay(frDate, now)}`
+      : null
+  }
+  return getCinemaReleaseBucket(movie.nowPlayingReleaseDate, now) === "upcoming" ? "En avant-première" : null
+}
