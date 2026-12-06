@@ -1,6 +1,12 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Scale, Building2, Server, FileText, Shield, AlertTriangle, Mail } from "lucide-react"
 import Link from "next/link"
+import {
+  LEGAL_IDENTITY,
+  legalIdentityDetails,
+  publicationDirectorName,
+  publisherLabel,
+} from "@/lib/legal-identity"
 
 export const metadata = {
   title: "Mentions légales — Totem Avisé",
@@ -10,6 +16,9 @@ export const metadata = {
 }
 
 export default function MentionsLegalesPage() {
+  const { contactEmail } = LEGAL_IDENTITY
+  const director = publicationDirectorName()
+
   return (
     <div className="container mx-auto px-4 py-12 max-w-4xl">
       <div className="text-center mb-12">
@@ -38,7 +47,7 @@ export default function MentionsLegalesPage() {
               www.totemavise.com est édité par :
             </p>
             {/*
-              À trancher par Xavier : l'article 6-III de la LCEN demande à un éditeur
+              À trancher par l'éditeur : l'article 6-III de la LCEN demande à un éditeur
               personne physique son nom, son domicile (adresse postale) et un numéro de
               téléphone. Seule alternative prévue par la loi : l'éditeur non professionnel
               peut rester anonyme du public en ne publiant que le nom, la dénomination et
@@ -47,23 +56,30 @@ export default function MentionsLegalesPage() {
             */}
             <div className="bg-gray-50 p-4 rounded-lg mt-4">
               <p className="mb-2">
-                <strong>Éditeur :</strong> Xavier Manzanares (personne physique)
+                <strong>Éditeur :</strong> {publisherLabel()}
               </p>
+              {legalIdentityDetails().map((row) => (
+                <p key={row.label} className="mb-2">
+                  <strong>{row.label} :</strong> {row.value}
+                </p>
+              ))}
               <p className="mb-2">
                 <strong>Email :</strong>{" "}
                 <a
-                  href="mailto:contact@totemavise.com"
+                  href={`mailto:${contactEmail}`}
                   className="text-primary hover:underline"
                 >
-                  contact@totemavise.com
+                  {contactEmail}
                 </a>
               </p>
             </div>
-            <div className="mt-4">
-              <p className="mb-2">
-                <strong>Directeur de la publication :</strong> Xavier Manzanares
-              </p>
-            </div>
+            {director && (
+              <div className="mt-4">
+                <p className="mb-2">
+                  <strong>Directeur de la publication :</strong> {director}
+                </p>
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -227,14 +243,14 @@ export default function MentionsLegalesPage() {
             </p>
             <div className="bg-blue-50 p-4 rounded-lg mt-4">
               <p className="text-sm">
-                <strong>Responsable du traitement :</strong> Xavier Manzanares (personne physique)
+                <strong>Responsable du traitement :</strong> {publisherLabel()}
                 <br />
                 <strong>Pour exercer vos droits :</strong>{" "}
                 <a
-                  href="mailto:contact@totemavise.com"
+                  href={`mailto:${contactEmail}`}
                   className="text-primary hover:underline"
                 >
-                  contact@totemavise.com
+                  {contactEmail}
                 </a>
               </p>
             </div>
@@ -281,10 +297,10 @@ export default function MentionsLegalesPage() {
               <p className="mb-2">
                 <strong>Par email :</strong>{" "}
                 <a
-                  href="mailto:contact@totemavise.com"
+                  href={`mailto:${contactEmail}`}
                   className="text-primary hover:underline"
                 >
-                  contact@totemavise.com
+                  {contactEmail}
                 </a>
               </p>
             </div>

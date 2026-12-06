@@ -2,6 +2,7 @@ import Link from "next/link"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Shield, Mail, FileText, ExternalLink } from "lucide-react"
 import { isAiConnectorsPagePublic } from "@/lib/ai-connectors-flag"
+import { LEGAL_IDENTITY, legalIdentityDetails, publisherLabel } from "@/lib/legal-identity"
 
 export const metadata = {
   title: "Politique de confidentialité — Totem Avisé",
@@ -12,6 +13,7 @@ export const metadata = {
 
 export default function ConfidentialitePage() {
   const lastUpdate = "6 décembre 2026"
+  const { contactEmail } = LEGAL_IDENTITY
 
   return (
     <div className="container mx-auto px-4 py-12 max-w-4xl">
@@ -38,7 +40,7 @@ export default function ConfidentialitePage() {
           </CardHeader>
           <CardContent className="prose prose-gray max-w-none">
             <p>
-              Totem Avisé, site édité par Xavier Manzanares (ci-après « nous », « notre » ou
+              Totem Avisé, site édité par {LEGAL_IDENTITY.publisherName} (ci-après « nous », « notre » ou
               « le Site »), s&apos;engage à protéger la vie privée des utilisateurs de son site
               internet. Cette politique de confidentialité explique comment nous collectons,
               utilisons, stockons et protégeons vos données personnelles conformément au
@@ -61,10 +63,15 @@ export default function ConfidentialitePage() {
           <CardContent className="prose prose-gray max-w-none">
             <p>Le responsable du traitement des données personnelles est :</p>
             <div className="bg-gray-50 p-4 rounded-lg not-prose">
-              <p className="font-semibold">Xavier Manzanares (personne physique)</p>
+              <p className="font-semibold">{publisherLabel()}</p>
               <p className="text-sm text-gray-600">Éditeur du site Totem Avisé</p>
+              {legalIdentityDetails().map((row) => (
+                <p key={row.label} className="text-sm text-gray-600">
+                  {row.label} : {row.value}
+                </p>
+              ))}
               <p className="text-sm text-gray-600 mt-2">
-                <strong>E-mail :</strong> contact@totemavise.com
+                <strong>E-mail :</strong> {contactEmail}
               </p>
             </div>
             <p>
@@ -463,7 +470,7 @@ export default function ConfidentialitePage() {
                 ou supprimer vos données
               </li>
               <li>
-                <strong>Par e-mail :</strong> contact@totemavise.com
+                <strong>Par e-mail :</strong> {contactEmail}
               </li>
             </ul>
             <p>
@@ -557,11 +564,11 @@ export default function ConfidentialitePage() {
             </p>
             <div className="not-prose mt-4">
               <a
-                href="mailto:contact@totemavise.com"
+                href={`mailto:${contactEmail}`}
                 className="inline-flex items-center gap-2 px-4 py-2 bg-green-50 text-green-700 rounded-lg hover:bg-green-100 transition-colors"
               >
                 <Mail className="h-4 w-4" />
-                contact@totemavise.com
+                {contactEmail}
               </a>
             </div>
           </CardContent>
