@@ -269,9 +269,9 @@ export default function ConfidentialitePage() {
               </li>
               <li>
                 <strong>Sentry</strong> : détection des erreurs techniques (message d&apos;erreur,
-                navigateur, page concernée). Lorsqu&apos;une erreur survient, et pour un petit
-                échantillon de visites, un enregistrement de la session est conservé avec les
-                textes et les champs de saisie masqués.
+                navigateur, page concernée). Uniquement lorsqu&apos;une erreur survient, un
+                enregistrement de la session est conservé avec les textes et les champs de
+                saisie masqués.
               </li>
               <li>
                 <strong>Sanity</strong> : gestion des articles du blog ; les images des articles

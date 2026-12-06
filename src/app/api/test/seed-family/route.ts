@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { hash } from "bcryptjs"
+import { compare, hash } from "bcryptjs"
 import { prisma } from "@/lib/prisma"
 
 // Dev-only seed route. Guarded by NODE_ENV so it cannot run in production.
@@ -11,6 +11,13 @@ const TEST_EMAIL = "totem-test-family@example.com"
 const TEST_PASSWORD = "Totem!E2E-2026"
 const TEST_HORROR_ID = "11111111-1111-4111-8111-111111111111"
 const TEST_FAMILY_MOVIE_ID = "22222222-2222-4222-8222-222222222222"
+// Fixed member ids: every spec calls this route, and Playwright runs specs in
+// parallel against the same test user. With fresh ids per call, a second
+// spec's seed deleted the members a running spec was still pinned to (its
+// child id vanished mid-test → family-fit had no such member). Upserting fixed
+// ids keeps the members present and their ids stable across reseeds.
+const TEST_CHILD_ID = "33333333-3333-4333-8333-333333333333"
+const TEST_SIBLING_ID = "44444444-4444-4444-8444-444444444444"
 
 export async function POST() {
   // This route seeds deterministic E2E fixtures. It must NEVER write to the
@@ -29,71 +36,90 @@ export async function POST() {
     return NextResponse.json({ error: "Not Found" }, { status: 404 })
   }
 
-  const passwordHash = await hash(TEST_PASSWORD, 10)
+  // The session version is an HMAC over the password hash (src/lib/auth-session.ts),
+  // so rewriting the hash signs the test user out everywhere. bcrypt salts each
+  // hash, so re-hashing on every call let one spec's seed sign out a parallel
+  // spec mid-login. Only (re)write the hash when it no longer matches.
+  const existing = await prisma.user.findUnique({
+    where: { email: TEST_EMAIL },
+    select: { password: true },
+  })
+  // A user created by a concurrent first seed already holds a valid hash for the
+  // same password: only an existing, mismatching hash is rewritten.
+  const passwordStale =
+    !!existing && !(existing.password && (await compare(TEST_PASSWORD, existing.password)))
+  const passwordHash = passwordStale ? await hash(TEST_PASSWORD, 10) : null
   const user = await prisma.user.upsert({
     where: { email: TEST_EMAIL },
     create: {
       email: TEST_EMAIL,
       name: "Famille Test",
-      password: passwordHash,
+      password: passwordHash ?? (await hash(TEST_PASSWORD, 10)),
       emailVerified: new Date(),
       onboardingCompleted: true,
     },
     update: {
-      password: passwordHash,
+      ...(passwordHash && { password: passwordHash }),
       emailVerified: new Date(),
     },
   })
 
   const currentYear = new Date().getUTCFullYear()
 
-  // Wipe + recreate the family members so each E2E run starts from a known state.
-  await prisma.familyMember.deleteMany({ where: { userId: user.id } })
-
-  const child = await prisma.familyMember.create({
-    data: {
-      userId: user.id,
-      name: "Léo",
-      birthYear: currentYear - 10,
-      birthMonth: 6,
-      avatarEmoji: "🧒",
-      favoriteGenres: ["Animation", "Aventure"],
-      dislikedGenres: ["Horreur", "Thriller"],
-      sensitivityViolence: 2,
-      sensitivityScary: 3,
-      sensitivitySexual: 3,
-      sensitivityLanguage: 2,
-      sensitivitySubstances: 2,
-      preferPositiveMessages: 2,
-      preferRoleModels: 2,
-      preferEducational: 1,
-      avoidTopics: [],
-      interests: ["Espace", "Animaux"],
-      useCustomSettings: true,
-    },
+  // Reset the family to a known state WITHOUT ever removing the two seeded
+  // members (see TEST_CHILD_ID): drop any extra member, then upsert both.
+  await prisma.familyMember.deleteMany({
+    where: { userId: user.id, id: { notIn: [TEST_CHILD_ID, TEST_SIBLING_ID] } },
   })
 
-  const sibling = await prisma.familyMember.create({
-    data: {
-      userId: user.id,
-      name: "Manon",
-      birthYear: currentYear - 6,
-      birthMonth: 3,
-      avatarEmoji: "👧",
-      favoriteGenres: ["Animation", "Famille"],
-      dislikedGenres: ["Horreur"],
-      sensitivityViolence: 3,
-      sensitivityScary: 3,
-      sensitivitySexual: 3,
-      sensitivityLanguage: 3,
-      sensitivitySubstances: 3,
-      preferPositiveMessages: 2,
-      preferRoleModels: 2,
-      preferEducational: 2,
-      avoidTopics: [],
-      interests: ["Princesses", "Animaux"],
-      useCustomSettings: true,
-    },
+  const childData = {
+    name: "Léo",
+    birthYear: currentYear - 10,
+    birthMonth: 6,
+    avatarEmoji: "🧒",
+    favoriteGenres: ["Animation", "Aventure"],
+    dislikedGenres: ["Horreur", "Thriller"],
+    sensitivityViolence: 2,
+    sensitivityScary: 3,
+    sensitivitySexual: 3,
+    sensitivityLanguage: 2,
+    sensitivitySubstances: 2,
+    preferPositiveMessages: 2,
+    preferRoleModels: 2,
+    preferEducational: 1,
+    avoidTopics: [],
+    interests: ["Espace", "Animaux"],
+    useCustomSettings: true,
+  }
+  const child = await prisma.familyMember.upsert({
+    where: { id: TEST_CHILD_ID },
+    create: { id: TEST_CHILD_ID, userId: user.id, displayOrder: 0, ...childData },
+    update: { userId: user.id, displayOrder: 0, ...childData },
+  })
+
+  const siblingData = {
+    name: "Manon",
+    birthYear: currentYear - 6,
+    birthMonth: 3,
+    avatarEmoji: "👧",
+    favoriteGenres: ["Animation", "Famille"],
+    dislikedGenres: ["Horreur"],
+    sensitivityViolence: 3,
+    sensitivityScary: 3,
+    sensitivitySexual: 3,
+    sensitivityLanguage: 3,
+    sensitivitySubstances: 3,
+    preferPositiveMessages: 2,
+    preferRoleModels: 2,
+    preferEducational: 2,
+    avoidTopics: [],
+    interests: ["Princesses", "Animaux"],
+    useCustomSettings: true,
+  }
+  const sibling = await prisma.familyMember.upsert({
+    where: { id: TEST_SIBLING_ID },
+    create: { id: TEST_SIBLING_ID, userId: user.id, displayOrder: 1, ...siblingData },
+    update: { userId: user.id, displayOrder: 1, ...siblingData },
   })
 
   // Seed a horror title and a family title with deterministic ids so specs can
