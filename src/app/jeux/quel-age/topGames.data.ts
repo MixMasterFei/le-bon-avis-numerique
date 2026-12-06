@@ -101,7 +101,7 @@ export const TOP_GAMES: TopGameSeed[] = [
       "Série d'action pour adultes que les plus jeunes réclament : la question de l'âge revient sans cesse.",
     familyIssues: [
       "Conçu et classé pour un public adulte : la question n'est pas le réglage mais l'adéquation même du titre.",
-      "GTA Online place l'enfant dans des salons partagés avec des inconnus, communication vocale et écrite comprise.",
+      "Les épisodes précédents s'accompagnaient de GTA Online, avec des salons partagés entre inconnus ; aucun mode en ligne n'est annoncé pour GTA VI à ce jour.",
       "La demande vient presque toujours du groupe de camarades plutôt que du jeu lui-même — un point utile à nommer dans la discussion.",
     ],
   },
