@@ -118,6 +118,14 @@ describe("assessment fidelity", () => {
     expect(markdown).toContain("pays et organisme non renseignés")
     expect(markdown).toContain("Dernière analyse datée: 2026-07-01")
   })
+  it("never calls the catalogue classification official, and reads a CNC code in French", () => {
+    // Raw value copied at import: shown as stored, with the caveat, never « officielle ».
+    expect(renderMediaMarkdown(input)).toContain("Classification indiquée dans le catalogue: 16 (pays et organisme non renseignés")
+    expect(renderMediaMarkdown(input)).not.toMatch(/classification officielle: 16/i)
+    const cnc = renderMediaMarkdown({ ...input, officialRating: "CSA_12" })
+    expect(cnc).toContain("Classification indiquée dans le catalogue: -12 (pays et organisme non renseignés")
+    expect(cnc).not.toContain("CSA_12")
+  })
   it.each([{ isEnriched: false }, { releaseDate: "2099-01-01" }, { hasContentAnalysis: false }])("withholds unassessed scores and warnings: %j", (overrides) => {
     const media = { ...input, ...overrides }
     expect(mediaAssessment(media).metrics).toBeNull()

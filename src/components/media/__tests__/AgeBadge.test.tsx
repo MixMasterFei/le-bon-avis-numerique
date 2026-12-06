@@ -26,3 +26,17 @@ describe("official classification wording", () => {
     expect(cinema?.stat).toBe("TP, -12, -16, -18")
   })
 })
+
+// A raw certification copied at import is not an official rating (@/lib/official-rating).
+describe("OfficialRatingBadge — verified codes only", () => {
+  it.each(["16", "U", "NR"])("renders nothing for the raw value « %s »", (raw) => {
+    const { container } = render(<OfficialRatingBadge rating={raw} type="MOVIE" showLabel />)
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it("still renders a PEGI code on a game", () => {
+    render(<OfficialRatingBadge rating="PEGI_18" type="GAME" showLabel />)
+    expect(screen.getByText("PEGI 18")).toBeInTheDocument()
+    expect(screen.getByText("Classif. officielle")).toBeInTheDocument()
+  })
+})
