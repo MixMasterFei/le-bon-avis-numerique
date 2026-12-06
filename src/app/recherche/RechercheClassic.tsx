@@ -9,6 +9,7 @@ import {
 } from "@/components/home-v2/ApercuMediaCard"
 import { APERCU_PALETTE } from "@/components/home-v2/apercuTheme"
 import { FamilyFitProvider } from "@/components/home/FamilyFitProvider"
+import { disambiguateHomonymCards } from "@/lib/work-name"
 
 type MediaType = "all" | "movie" | "tv" | "game" | "book"
 
@@ -20,6 +21,7 @@ interface DbMediaItem {
   posterUrl: string | null
   expertAgeRec: number | null
   genres: string[]
+  releaseDate?: string | null
   contentMetrics?: {
     violence: number
     sexNudity: number
@@ -59,11 +61,13 @@ function RechercheContent() {
       if (res.ok) {
         const data = await res.json()
         const items: DbMediaItem[] = data.items || []
-        const mapped: CardItem[] = items
-          .filter(
+        // Same-name titles (Le Grinch 2000 / 2018) get their year appended.
+        const mapped: CardItem[] = disambiguateHomonymCards(
+          items.filter(
             (it): it is DbMediaItem & { type: "MOVIE" | "TV" | "GAME" } =>
               it.type === "MOVIE" || it.type === "TV" || it.type === "GAME"
           )
+        )
           .map((item) => ({
             id: item.id,
             type: item.type,
