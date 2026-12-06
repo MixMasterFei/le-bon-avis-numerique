@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { compactTitle, escapeLike } from "../search-normalize"
+import { compactTitle, escapeLike, titleMatchTier, wordStartPattern } from "../search-normalize"
 
 describe("compactTitle", () => {
   it("normalizes French ligatures like Postgres unaccent", () => {
@@ -89,5 +89,56 @@ describe("escapeLike", () => {
     expect(escapeLike("100%")).toBe("100\\%")
     expect(escapeLike("a_b")).toBe("a\\_b")
     expect(escapeLike("back\\slash")).toBe("back\\\\slash")
+  })
+})
+
+describe("titleMatchTier (TS mirror of the SQL match + tiers)", () => {
+  // The five titles « gta » returned on 6 Dec 2026: the compact form hid the
+  // three letters across a word boundary (« Terrifyin|g Ta|les »).
+  it.each([
+    ["LEGO Star Wars : Histoires terrifiantes", "LEGO Star Wars Terrifying Tales"],
+    ["L'Amour à vingt ans", "L'Amour à vingt ans"],
+    ["Conjuring Tapes", "Conjuring Tapes"],
+    ["Elden Ring: Tarnished Edition", null],
+    ["Artdink Game Log: Tail of the Sun", null],
+  ])("no longer returns « %s » for « gta »", (title, original) => {
+    expect(titleMatchTier(title, original, "gta")).toBeNull()
+  })
+
+  it("still finds every case compacting was introduced for", () => {
+    expect(titleMatchTier("Spider-Man", "Spider-Man", "spiderman")).toBe(0)
+    expect(titleMatchTier("The Amazing Spider-Man", null, "spiderman")).toBe(2)
+    expect(titleMatchTier("S.O.S. Fantômes", "Ghostbusters", "sos fantomes")).toBe(0)
+    expect(titleMatchTier("WALL·E", null, "wall e")).toBe(0)
+    expect(titleMatchTier("L'Odyssée", null, "odyssée")).toBe(0)
+    expect(titleMatchTier("2001 : L'Odyssée de l'espace", null, "odyssee")).toBe(2)
+    expect(titleMatchTier("Le Fabuleux Destin d'Amélie Poulain", null, "amelie poulain")).toBe(2)
+    expect(titleMatchTier("La Pat' Patrouille", "PAW Patrol", "pat patrouille")).toBe(0)
+    expect(titleMatchTier("La Pat’ Patrouille : Le film mission Dino", null, "pat patrouille")).toBe(1)
+  })
+
+  it("ranks exact, then prefix, then word start, then inside a word", () => {
+    expect(titleMatchTier("Grand Theft Auto V", null, "grand theft auto v")).toBe(0)
+    expect(titleMatchTier("Grand Theft Auto: Vice City", null, "grand theft auto v")).toBe(1)
+    expect(titleMatchTier("Commandos: Beyond the Call of Duty", null, "call of duty")).toBe(2)
+    // Five letters or more may still match inside a word, at the bottom.
+    expect(titleMatchTier("Les chroniques de Spiderwick", null, "derwick")).toBe(3)
+  })
+
+  it("keeps short queries to word starts (the « cod » / « gta » noise)", () => {
+    expect(titleMatchTier("CODA", null, "cod")).toBe(1)
+    expect(titleMatchTier("Code Lyoko", null, "cod")).toBe(1)
+    expect(titleMatchTier("Toy Story", null, "ysto")).toBeNull()
+    expect(titleMatchTier("Pokémon", null, "kemo")).toBeNull()
+  })
+})
+
+describe("wordStartPattern", () => {
+  it("lets punctuation sit between the letters, from a word start only", () => {
+    const re = new RegExp(wordStartPattern("spiderman"))
+    expect(re.test("the amazing spider-man")).toBe(true)
+    expect(re.test("spider man")).toBe(true)
+    expect(re.test("xspiderman")).toBe(false)
+    expect(wordStartPattern("gta")).toBe("(^|[^a-z0-9])g[^a-z0-9]*t[^a-z0-9]*a")
   })
 })

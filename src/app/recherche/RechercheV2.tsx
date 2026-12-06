@@ -39,6 +39,10 @@ function RechercheV2Content() {
   const [results, setResults] = useState<RedesignCardMedia[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [hasSearched, setHasSearched] = useState(false)
+  // The query actually searched (the input can be edited since) and whether
+  // the results came from the typo-tolerant retry.
+  const [searchedQuery, setSearchedQuery] = useState("")
+  const [approximate, setApproximate] = useState(false)
 
   const performSearch = useCallback(async (q: string) => {
     if (!q.trim() || q.length < 2) {
@@ -47,11 +51,14 @@ function RechercheV2Content() {
     }
     setIsLoading(true)
     setHasSearched(true)
+    setSearchedQuery(q.trim())
+    setApproximate(false)
     try {
       const res = await fetch(`/api/db/media?q=${encodeURIComponent(q)}&limit=50`)
       if (res.ok) {
         const data = await res.json()
         const items: DbMediaItem[] = data.items || []
+        setApproximate(data.match === "approx")
         setResults(
           // Same-name titles (Le Grinch 2000 / 2018) get their year appended.
           disambiguateHomonymCards(
@@ -165,7 +172,10 @@ function RechercheV2Content() {
                 <span>Recherche en cours…</span>
               </div>
             ) : results.length === 0 ? (
-              <EmptyCard title="Aucun résultat trouvé" sub="Ce contenu n'est pas encore dans notre catalogue." />
+              <EmptyCard
+                title={`Aucun titre trouvé pour « ${searchedQuery} »`}
+                sub="Vérifiez l'orthographe ou essayez un titre plus court."
+              />
             ) : (
               <>
                 <div className="mb-6 flex flex-wrap gap-2">
@@ -191,6 +201,11 @@ function RechercheV2Content() {
                     )
                   })}
                 </div>
+                {approximate && (
+                  <p className="mb-2 text-sm" style={{ color: "var(--ink)" }}>
+                    Aucun titre ne correspond exactement à « {searchedQuery} ». Voici les titres les plus proches.
+                  </p>
+                )}
                 <p className="mb-6 text-sm" style={{ color: "var(--ink-2)" }}>
                   {filtered.length} résultat{filtered.length !== 1 ? "s" : ""}
                 </p>

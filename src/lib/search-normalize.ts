@@ -1,4 +1,7 @@
 import { prisma } from "@/lib/prisma"
+import { PUBLIC_MEDIA_QUALITY_FLOOR } from "@/lib/media-route"
+import { resolveSearchAliases } from "@/lib/search-aliases"
+import { fuzzyAnchorPattern, rankFuzzyCandidates, type FuzzyCandidate } from "@/lib/search-fuzzy"
 
 /**
  * Escape Postgres LIKE wildcards (`%`, `_`) and the escape char itself so
@@ -62,53 +65,146 @@ export function compactSql(expr: string): string {
  * the top 12 at all, i.e. was unreachable under the autocomplete's LIMIT 8 —
  * both while in cinemas and driving the site's top two pages.
  *
- * Tiers: exact title, then prefix, then anywhere. Inside a tier, a title in
- * cinemas now (or upcoming) outranks the back catalogue, and popularity is
- * only the final tie-break.
+ * Tiers: exact title, then prefix, then a whole word / word start of the
+ * title, then (long queries only) anywhere inside a word. Inside a tier, a
+ * title in cinemas now (or upcoming) outranks the back catalogue, and
+ * popularity is only the final tie-break. `titleMatchTier` is the TS mirror.
  */
-export function relevanceOrderSql(titleExpr: string, origExpr: string, param: string): string {
-  return `CASE WHEN ${titleExpr} = ${param} OR ${origExpr} = ${param} THEN 0
-               WHEN ${titleExpr} LIKE ${param} || '%' OR ${origExpr} LIKE ${param} || '%' THEN 1
-               ELSE 2 END,
+export function relevanceOrderSql(compactParam: string, patternParam: string): string {
+  const ct = compactSql("title")
+  const co = compactSql("coalesce(original_title, '')")
+  return `CASE WHEN ${ct} = ${compactParam} OR ${co} = ${compactParam} THEN 0
+               WHEN ${ct} LIKE ${compactParam} || '%' OR ${co} LIKE ${compactParam} || '%' THEN 1
+               WHEN ${foldSql("title")} ~ ${patternParam}
+                 OR ${foldSql("coalesce(original_title, '')")} ~ ${patternParam} THEN 2
+               ELSE 3 END,
           CASE WHEN release_date >= now() - interval '90 days' THEN 0 ELSE 1 END,
           tmdb_vote_count DESC NULLS LAST`
 }
 
 /**
- * Diacritic- and case-insensitive title match against the media catalog.
+ * The query's compact form as a word-start regex (Postgres ARE and JS alike):
+ * its letters in order, any punctuation/spaces allowed between them, the first
+ * one at the start of a word of the title.
  *
- * Returns the ids of MediaItems whose title / originalTitle contain `query`,
- * ignoring accents (via the Postgres `unaccent` extension) so "amelie
- * poulain" finds "Le Fabuleux Destin d'Amélie Poulain". Ordered by popularity
- * and capped, so the returned set is safe to feed into an `id IN (...)` filter
- * that then applies the caller's own gates / sort / pagination.
+ * Why: a bare substring of the compact form crosses word boundaries. « gta »
+ * is in no title, yet it IS in « LEGO Star Wars Terrifyin|g Ta|les »,
+ * « L'Amour à vin|gt a|ns », « Conjurin|g Ta|pes », « Elden Rin|g: Ta|rnished
+ * Edition » and « Game Lo|g: Ta|il of the Sun » once spaces are removed —
+ * exactly the five results « gta » returned on 6 Dec 2026, with no GTA among
+ * them. Anchoring on a word start keeps every case compacting was introduced
+ * for (« spiderman » → « Spider-Man », « sos fantomes » → « S.O.S. Fantômes »,
+ * « odyssee » → « L'Odyssée ») and drops the cross-word noise.
  *
- * Returns [] on any error — callers treat that as "no matches".
+ * `compact` comes from `compactTitle`: [a-z0-9] only, no escaping needed.
  */
-export async function matchMediaIdsByTitle(
-  query: string,
-  opts: { limit?: number } = {},
-): Promise<string[]> {
+export function wordStartPattern(compact: string): string {
+  return "(^|[^a-z0-9])" + compact.split("").join("[^a-z0-9]*")
+}
+
+/**
+ * A compact query this long may still match INSIDE a word (lowest tier).
+ * Shorter ones must start a word: three letters hidden mid-word (« gta »,
+ * « cod ») are almost always noise.
+ */
+export const MID_WORD_MIN_LENGTH = 5
+
+/** Longest compact query searched (keeps the generated regex bounded). */
+const MAX_COMPACT_LENGTH = 80
+
+/** Accent- and case-folded text, punctuation kept (SQL side of the word-start test). */
+function foldSql(expr: string): string {
+  return `unaccent(lower(${expr}))`
+}
+
+/** TS mirror of `foldSql`, for `titleMatchTier`. */
+function foldTs(input: string): string {
+  return input
+    .toLowerCase()
+    .replace(/œ/g, "oe")
+    .replace(/æ/g, "ae")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+}
+
+/** WHERE clause of a title search (tiers in `relevanceOrderSql`). */
+export function titleMatchSql(compactParam: string, patternParam: string, allowMidWord: boolean): string {
+  const wordStart = `${foldSql("title")} ~ ${patternParam}
+          OR ${foldSql("coalesce(original_title, '')")} ~ ${patternParam}`
+  if (!allowMidWord) return `(${wordStart})`
+  return `(${wordStart}
+          OR ${compactSql("title")} LIKE '%' || ${compactParam} || '%'
+          OR ${compactSql("coalesce(original_title, '')")} LIKE '%' || ${compactParam} || '%')`
+}
+
+/**
+ * TS mirror of the SQL match + tiers, for tests and reasoning: 0 exact,
+ * 1 prefix, 2 word start, 3 inside a word, null = not returned at all.
+ */
+export function titleMatchTier(title: string, originalTitle: string | null, query: string): 0 | 1 | 2 | 3 | null {
+  const q = compactTitle(query).slice(0, MAX_COMPACT_LENGTH)
+  if (!q) return null
+  const names = [title, originalTitle ?? ""]
+  const compacts = names.map(compactTitle)
+  const pattern = new RegExp(wordStartPattern(q))
+  const wordStart = names.some((n) => pattern.test(foldTs(n)))
+  const inside = q.length >= MID_WORD_MIN_LENGTH && compacts.some((c) => c.includes(q))
+  if (!wordStart && !inside) return null
+  if (compacts.some((c) => c === q)) return 0
+  if (compacts.some((c) => c.startsWith(q))) return 1
+  return wordStart ? 2 : 3
+}
+
+/** Options of `searchMediaIdsByTitle`; the filters apply BEFORE the LIMIT. */
+export interface TitleSearchOptions {
+  limit?: number
+  /** Restrict to one type (closed list). */
+  type?: "MOVIE" | "TV" | "GAME" | "BOOK"
+  /** Poster + quality floor, no manga unless `type` says otherwise — the bar of the public search surfaces. */
+  publicOnly?: boolean
+  /**
+   * When nothing matches, retry once with typo tolerance (`search-fuzzy.ts`).
+   * Only for surfaces a person reads (results flagged `approximate`); never
+   * for the assistant's grounding, where « not found » must stay true.
+   */
+  fuzzy?: boolean
+}
+
+export interface TitleSearchResult {
+  ids: string[]
+  /** True when the ids come from the typo-tolerant retry. */
+  approximate: boolean
+}
+
+const TITLE_TYPES = new Set(["MOVIE", "TV", "GAME", "BOOK"])
+
+/** Fixed SQL built from the closed option set only — never from user input. */
+function filterSql(opts: TitleSearchOptions): string {
+  const parts: string[] = []
+  if (opts.type && TITLE_TYPES.has(opts.type)) parts.push(`type = '${opts.type}'`)
+  else if (opts.publicOnly) parts.push(`type <> 'MANGA'`)
+  if (opts.publicOnly) parts.push(`poster_url IS NOT NULL AND data_quality_score >= ${PUBLIC_MEDIA_QUALITY_FLOOR}`)
+  return parts.length ? parts.join(" AND ") : "TRUE"
+}
+
+/** One ranked title query (no alias, no typo tolerance). */
+async function rankedTitleIds(query: string, limit: number, filter: string): Promise<string[]> {
   const q = query.trim()
-  if (q.length < 1) return []
-  const limit = opts.limit ?? 200
-  const compact = compactTitle(q)
   // Compacting already removed `%` and `_` (they are non-alphanumeric), so the
   // value cannot act as a LIKE pattern and needs no escaping.
+  const compact = compactTitle(q).slice(0, MAX_COMPACT_LENGTH)
   if (!compact) return []
-
-  const ct = compactSql("title")
-  const co = compactSql("coalesce(original_title, '')")
 
   try {
     const rows = await prisma.$queryRawUnsafe<Array<{ id: string }>>(
       `SELECT id
        FROM media_items
-       WHERE ${ct} LIKE '%' || $1 || '%'
-          OR ${co} LIKE '%' || $1 || '%'
-       ORDER BY ${relevanceOrderSql(ct, co, "$1")}
+       WHERE ${filter}
+         AND ${titleMatchSql("$1", "$2", compact.length >= MID_WORD_MIN_LENGTH)}
+       ORDER BY ${relevanceOrderSql("$1", "$2")}
        LIMIT ${Number(limit)}`,
       compact,
+      wordStartPattern(compact),
     )
     return rows.map((r) => r.id)
   } catch (error) {
@@ -118,21 +214,95 @@ export async function matchMediaIdsByTitle(
     // so fall back to a plain accent-insensitive LIKE before giving up.
     console.error("[matchMediaIdsByTitle] relevance query failed, falling back:", error)
     try {
-      const pattern = "%" + escapeLike(q) + "%"
-      const rows = await prisma.$queryRaw<Array<{ id: string }>>`
-        SELECT id
-        FROM media_items
-        WHERE lower(title) LIKE lower(${pattern}) ESCAPE '\\'
-           OR lower(coalesce(original_title, '')) LIKE lower(${pattern}) ESCAPE '\\'
-        ORDER BY tmdb_vote_count DESC NULLS LAST
-        LIMIT ${limit}
-      `
+      const rows = await prisma.$queryRawUnsafe<Array<{ id: string }>>(
+        `SELECT id
+         FROM media_items
+         WHERE ${filter}
+           AND (lower(title) LIKE lower($1) ESCAPE '\\'
+             OR lower(coalesce(original_title, '')) LIKE lower($1) ESCAPE '\\')
+         ORDER BY tmdb_vote_count DESC NULLS LAST
+         LIMIT ${Number(limit)}`,
+        "%" + escapeLike(q) + "%",
+      )
       return rows.map((r) => r.id)
     } catch (fallbackError) {
       console.error("[matchMediaIdsByTitle] fallback failed:", fallbackError)
       return []
     }
   }
+}
+
+/** Candidates handed to the typo-tolerant pass, most popular first. */
+const FUZZY_CANDIDATE_LIMIT = 400
+
+async function fuzzyTitleIds(query: string, limit: number, filter: string): Promise<string[]> {
+  const anchor = fuzzyAnchorPattern(query)
+  if (!anchor) return []
+  try {
+    const candidates = await prisma.$queryRawUnsafe<FuzzyCandidate[]>(
+      `SELECT id, title, original_title AS "originalTitle"
+       FROM media_items
+       WHERE ${filter}
+         AND (${foldSql("title")} ~ $1 OR ${foldSql("coalesce(original_title, '')")} ~ $1)
+       ORDER BY tmdb_vote_count DESC NULLS LAST
+       LIMIT ${FUZZY_CANDIDATE_LIMIT}`,
+      anchor,
+    )
+    return rankFuzzyCandidates(query, candidates, limit)
+  } catch (error) {
+    console.error("[searchMediaIdsByTitle] typo-tolerant retry failed:", error)
+    return []
+  }
+}
+
+/**
+ * Title search with nicknames (`search-aliases.ts`), relevance tiers and, on
+ * request, one typo-tolerant retry. Ids in relevance order, capped.
+ */
+export async function searchMediaIdsByTitle(
+  query: string,
+  opts: TitleSearchOptions = {},
+): Promise<TitleSearchResult> {
+  const q = query.trim()
+  if (q.length < 1) return { ids: [], approximate: false }
+  const limit = opts.limit ?? 200
+  const filter = filterSql(opts)
+
+  const queries = resolveSearchAliases(q)
+  const ids: string[] = []
+  const seen = new Set<string>()
+  for (const sub of queries) {
+    for (const id of await rankedTitleIds(sub, limit, filter)) {
+      if (!seen.has(id)) {
+        seen.add(id)
+        ids.push(id)
+      }
+    }
+  }
+  if (ids.length > 0 || !opts.fuzzy) return { ids: ids.slice(0, limit), approximate: false }
+
+  const approx = await fuzzyTitleIds(queries[0], limit, filter)
+  return { ids: approx, approximate: approx.length > 0 }
+}
+
+/**
+ * Diacritic- and case-insensitive title match against the media catalog.
+ *
+ * Returns the ids of MediaItems whose title / originalTitle match `query`,
+ * ignoring accents (via the Postgres `unaccent` extension) so "amelie
+ * poulain" finds "Le Fabuleux Destin d'Amélie Poulain", and expanding known
+ * nicknames (« gta »). Ranked and capped, so the returned set is safe to feed
+ * into an `id IN (...)` filter that then applies the caller's own gates /
+ * sort / pagination. No typo tolerance: « not found » stays « not found »
+ * for the assistant's grounding.
+ *
+ * Returns [] on any error — callers treat that as "no matches".
+ */
+export async function matchMediaIdsByTitle(
+  query: string,
+  opts: { limit?: number } = {},
+): Promise<string[]> {
+  return (await searchMediaIdsByTitle(query, { limit: opts.limit })).ids
 }
 
 /**

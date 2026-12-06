@@ -44,6 +44,10 @@ function RechercheContent() {
   const [results, setResults] = useState<CardItem[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [hasSearched, setHasSearched] = useState(false)
+  // The query actually searched (the input can be edited since) and whether
+  // the results came from the typo-tolerant retry.
+  const [searchedQuery, setSearchedQuery] = useState("")
+  const [approximate, setApproximate] = useState(false)
 
   const performSearch = useCallback(async (searchQuery: string) => {
     if (!searchQuery.trim() || searchQuery.length < 2) {
@@ -53,6 +57,8 @@ function RechercheContent() {
 
     setIsLoading(true)
     setHasSearched(true)
+    setSearchedQuery(searchQuery.trim())
+    setApproximate(false)
 
     try {
       const res = await fetch(
@@ -61,6 +67,7 @@ function RechercheContent() {
       if (res.ok) {
         const data = await res.json()
         const items: DbMediaItem[] = data.items || []
+        setApproximate(data.match === "approx")
         // Same-name titles (Le Grinch 2000 / 2018) get their year appended.
         const mapped: CardItem[] = disambiguateHomonymCards(
           items.filter(
@@ -231,10 +238,10 @@ function RechercheContent() {
                     className={`${serifClass} text-2xl font-medium mb-2`}
                     style={{ color: p.ink, letterSpacing: "-0.02em" }}
                   >
-                    Aucun résultat trouvé
+                    Aucun titre trouvé pour « {searchedQuery} »
                   </h2>
                   <p className="text-sm" style={{ color: p.ink2 }}>
-                    Ce contenu n&apos;est pas encore dans notre catalogue.
+                    Vérifiez l&apos;orthographe ou essayez un titre plus court.
                   </p>
                 </div>
               ) : (
@@ -268,6 +275,12 @@ function RechercheContent() {
                     })}
                   </div>
 
+                  {approximate && (
+                    <p className="text-sm mb-2" style={{ color: p.ink }}>
+                      Aucun titre ne correspond exactement à « {searchedQuery} ».
+                      Voici les titres les plus proches.
+                    </p>
+                  )}
                   <p className="text-sm mb-6" style={{ color: p.ink2 }}>
                     {filteredResults.length} résultat
                     {filteredResults.length !== 1 ? "s" : ""}
