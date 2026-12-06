@@ -193,3 +193,28 @@ describe("MediaHeroEditable — community « Parents » / « Enfants » bubbles"
     expect(within(bubble("Enfants")).getByText("1 avis")).toBeInTheDocument()
   })
 })
+
+// « classif. officielle » only for a CNC / PEGI code (@/lib/official-rating):
+// a raw certification copied at import (Deadpool & Wolverine stored « 16 »,
+// the CNC says -12) or no rating at all shows no chip.
+describe("MediaHeroEditable — « classif. officielle » chip", () => {
+  it("shows a CNC code in its French form", () => {
+    render(<MediaHeroEditable {...film} officialRating="CSA_12" />)
+    expect(screen.getByText("-12 · classif. officielle")).toBeInTheDocument()
+  })
+
+  it("shows Tous publics for TOUS_PUBLICS", () => {
+    render(<MediaHeroEditable {...film} />)
+    expect(screen.getByText("Tous publics · classif. officielle")).toBeInTheDocument()
+  })
+
+  it.each(["16", "U", "NR", "12"])("hides an unverified raw value « %s »", (raw) => {
+    render(<MediaHeroEditable {...film} officialRating={raw} />)
+    expect(screen.queryByText(/classif\. officielle/)).toBeNull()
+  })
+
+  it("hides the chip when there is no rating (never « Non classé · classif. officielle »)", () => {
+    render(<MediaHeroEditable {...film} officialRating={null} />)
+    expect(screen.queryByText(/classif\. officielle/)).toBeNull()
+  })
+})

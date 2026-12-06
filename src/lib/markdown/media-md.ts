@@ -6,6 +6,7 @@ import {
   type MediaType,
 } from "@/lib/media-route"
 import { buildQuickAnswer } from "@/lib/quick-answer"
+import { verifiedOfficialRatingLabel } from "@/lib/official-rating"
 import { buildAgeRationale } from "@/lib/age-rationale"
 import { ageInlineLabel, isKnownAge } from "@/lib/age-label"
 import { shouldHideContentAnalysis } from "@/lib/release-status"
@@ -87,8 +88,13 @@ function formatAge(expertAgeRec: number | null): string {
   return ageInlineLabel(expertAgeRec) ?? "âge à confirmer"
 }
 
-function formatOfficialRating(rating: string | null): string {
-  return rating ? `${rating} (pays et organisme non renseignés dans cet export)` : "Non renseignée"
+// Neutral wording on purpose: a raw certification copied at import (« 16 »,
+// « NR ») is shown as stored, never as official; a CNC / PEGI code reads in
+// its French form (« -12 », not the legacy « CSA_12 ») — @/lib/official-rating.
+function formatOfficialRating(rating: string | null, type: MediaType): string {
+  if (!rating) return "Non renseignée"
+  const value = verifiedOfficialRatingLabel(rating, type) ?? rating
+  return `${value} (pays et organisme non renseignés dans cet export)`
 }
 
 function formatLanguage(code: string | null | undefined): string {
@@ -142,7 +148,7 @@ export function renderMediaMarkdown(media: MediaMdInput): string {
   lines.push(`Type: ${typeLabel}`)
   // « (à confirmer) » flags an ESTIMATED age; an unknown one already says so.
   lines.push(`Âge conseillé Totem: ${formatAge(media.expertAgeRec)}${hideContentAnalysis && isKnownAge(media.expertAgeRec) ? " (à confirmer)" : ""}`)
-  lines.push(`Classification indiquée dans le catalogue: ${formatOfficialRating(media.officialRating)}`)
+  lines.push(`Classification indiquée dans le catalogue: ${formatOfficialRating(media.officialRating, media.type)}`)
   lines.push(`Langue du site: français`)
   lines.push(`Langue d'origine du contenu: ${formatLanguage(media.originalLanguage)}`)
   if (media.releaseDate) lines.push(`Date de sortie: ${media.releaseDate}`)

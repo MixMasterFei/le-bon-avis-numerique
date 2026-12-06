@@ -19,7 +19,7 @@ import { DashboardFamilyFeedback } from "./DashboardFamilyFeedback"
 import { DashboardSimilar } from "./DashboardSimilar"
 import type { DashboardMedia } from "@/lib/media-dashboard-data"
 import { aiWarningsState } from "@/lib/sensitive-warnings"
-import { officialRatingLabel } from "@/lib/utils"
+import { verifiedOfficialRatingLabel } from "@/lib/official-rating"
 import { AgeAlternativesGames } from "@/components/media/AgeAlternativesGames"
 import { DashboardAgeRationale, DashboardPracticalSheet } from "./DashboardGamePilot"
 import { buildAgeRationale, buildPegiComparison } from "@/lib/age-rationale"
@@ -110,6 +110,7 @@ export function MediaDashboard({
       : "Analyse automatisée · critères publiés"
 
   const isFilmOrTv = media.type === "MOVIE" || media.type === "TV"
+  const officialLabel = verifiedOfficialRatingLabel(media.officialRating, media.type)
   // Confidence-gated AI flags + whether an empty list means « rien relevé »
   // or « pas encore de données » (@/lib/sensitive-warnings).
   const aiWarnings = aiWarningsState({
@@ -200,12 +201,14 @@ export function MediaDashboard({
                     {g}
                   </Link>
                 ))}
-                {media.officialRating && (
+                {/* Only a CNC / PEGI code is « officielle »: a raw certification
+                    copied at import stays internal (@/lib/official-rating). */}
+                {officialLabel && (
                   <span
                     className="rounded-full px-2 py-[3px] text-[10.5px] font-medium"
                     style={{ color: C.muted, background: C.page }}
                   >
-                    {officialRatingLabel(media.officialRating, media.type)} · classif. officielle
+                    {officialLabel} · classif. officielle
                   </span>
                 )}
               </div>

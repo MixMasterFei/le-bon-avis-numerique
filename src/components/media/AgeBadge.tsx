@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils"
 import { ageBadgeLabel } from "@/lib/age-label"
+import { isVerifiedOfficialRating } from "@/lib/official-rating"
 
 interface AgeBadgeProps {
   age: number | null | undefined
@@ -67,6 +68,11 @@ export function OfficialRatingBadge({
     sm: "px-2 py-1 text-xs",
     md: "px-3 py-1.5 text-sm",
   }
+
+  // A stored value that isn't a CNC / PEGI code (a raw certification copied
+  // at import: « 16 », « U », « NR ») is not an official rating: no badge
+  // rather than « 16 · Classif. officielle » (@/lib/official-rating).
+  if (rating && !isVerifiedOfficialRating(rating, type)) return null
 
   const getRatingDisplay = () => {
     if (!rating) return { label: "Non classé", color: "bg-gray-500" }

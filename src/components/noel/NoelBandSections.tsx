@@ -3,7 +3,7 @@ import { SafeImage } from "@/components/ui/SafeImage"
 import { APERCU_PALETTE } from "@/components/home-v2/apercuTheme"
 import { toMediaRouteId } from "@/lib/media-route"
 import { ageSentenceLabel } from "@/lib/age-label"
-import { officialRatingLabel } from "@/lib/utils"
+import { verifiedOfficialRatingLabel } from "@/lib/official-rating"
 import type { BandGroup } from "@/lib/noel/selection"
 import type { NoelCard } from "@/lib/noel/queries"
 
@@ -95,7 +95,7 @@ function NoelCardView({ item }: { item: NoelCard }) {
   const p = APERCU_PALETTE
   const href = `/media/${toMediaRouteId(item.type, item.id)}`
   const age = ageSentenceLabel(item.expertAgeRec)
-  const pegi = item.type === "GAME" ? officialRatingLabel(item.officialRating, "GAME") : null
+  const pegi = item.type === "GAME" ? verifiedOfficialRatingLabel(item.officialRating, "GAME") : null
   const name = item.disambiguationYear ? `${item.title} (${item.disambiguationYear})` : item.title
   return (
     <div className="group">
