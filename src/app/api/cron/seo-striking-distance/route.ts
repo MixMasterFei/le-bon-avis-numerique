@@ -61,21 +61,30 @@ export async function GET(req: NextRequest) {
     // exactly what was done in the same email.
     // The email shows the top 25; the agent works from the deeper pool so it
     // keeps finding fresh fiches once the head of the list is saturated.
-    const autofix = await runSeoAutofix(result.actionableQueries, { dryRun })
+    // « Déjà bien placées, peu cliquées » (6 Dec 2026): pages ranked < 8 with
+    // a low CTR get the canonical seoTitle only — first call on the shared
+    // 12-titles budget, same dryRun / kill switch as every other lever.
+    const autofix = await runSeoAutofix(result.actionableQueries, {
+      dryRun,
+      topPositions: result.topPositionPages ?? [],
+    })
+    const top = autofix.outcomes.topPositions
+    const topTitles = dryRun ? top.wouldSet : top.set
     // A dead model must not look green: ≥ 50 % of the attempted synopsis
     // rewrites « ai-failed » → "partial" + an alert line atop the email.
     const modelHealth = autofix.outcomes.synopsisModel
     const modelAlert = synopsisModelAlertLine(modelHealth)
 
     let emailed = false
-    if (result.strikingQueries.length > 0 || forceEmail || modelAlert) {
+    if (result.strikingQueries.length > 0 || topTitles > 0 || forceEmail || modelAlert) {
       const wroteNothing =
-        autofix.linksCreated === 0 && autofix.synopsesRewritten === 0 && autofix.titlesSet === 0
+        autofix.linksCreated === 0 && autofix.synopsesRewritten === 0 && autofix.titlesSet === 0 && top.set === 0
       const fixedNote = dryRun
         ? ""
         : wroteNothing && autofix.saturated === autofix.targetsExamined
           ? ` · ${autofix.targetsExamined} fiche(s) déjà optimisée(s)`
-          : ` · ${autofix.linksCreated} lien(s) · ${autofix.synopsesRewritten} synopsis · ${autofix.titlesSet} titre(s)`
+          : ` · ${autofix.linksCreated} lien(s) · ${autofix.synopsesRewritten} synopsis · ${autofix.titlesSet} titre(s)` +
+            (top.set > 0 ? ` · ${top.set} titre(s) déjà bien placés` : "")
       await sendSeoReport({
         subject: `SEO — ${modelAlert ? "réécritures en échec · " : ""}${result.strikingQueries.length} opportunité(s) à portée de page 1${fixedNote}`,
         report: (modelAlert ? `${modelAlert}\n\n` : "") + result.report + autofix.section,
@@ -92,7 +101,7 @@ export async function GET(req: NextRequest) {
     await logCronRun({
       task: "seo-striking-distance",
       status: modelHealth.degraded ? "partial" : "success",
-      summary: `${modelHealth.degraded ? `réécritures de synopsis en échec : ${modelHealth.failed}/${modelHealth.attempted} — modèle indisponible ? · ` : ""}${result.totalStriking} requêtes striking-distance · ${result.totalImpressionsAtStake} impressions en jeu${offTopicNote}${dryRun ? " · simulation" : ` · ${autofix.targetsExamined} fiches examinées, ${autofix.linksCreated} liens, ${autofix.synopsesRewritten} synopsis, ${autofix.titlesSet} titres, ${autofix.saturated} déjà optimisées`}${emailed ? " · email envoyé" : ""}`,
+      summary: `${modelHealth.degraded ? `réécritures de synopsis en échec : ${modelHealth.failed}/${modelHealth.attempted} — modèle indisponible ? · ` : ""}${result.totalStriking} requêtes striking-distance · ${result.totalImpressionsAtStake} impressions en jeu${offTopicNote}${dryRun ? " · simulation" : ` · ${autofix.targetsExamined} fiches examinées, ${autofix.linksCreated} liens, ${autofix.synopsesRewritten} synopsis, ${autofix.titlesSet} titres, ${autofix.saturated} déjà optimisées`} · déjà bien placées : ${top.candidates} page(s), ${dryRun ? `${top.wouldSet} titre(s) à poser` : `${top.set} titre(s) posé(s)`}${emailed ? " · email envoyé" : ""}`,
       details: {
         configured: true,
         strikingCount: result.strikingQueries.length,
@@ -134,6 +143,19 @@ export async function GET(req: NextRequest) {
         seoTitles: autofix.targets
           .filter((t) => t.seoTitle === "set")
           .map((t) => ({ id: t.routeId, title: t.title, seoTitle: t.seoTitleAfter })),
+        // « Déjà bien placées, peu cliquées »: every page examined, with the
+        // GSC figures it was chosen on (tallies in outcomes.topPositions).
+        topPositionTitles: autofix.topPositionTargets.map((t) => ({
+          id: t.routeId,
+          title: t.title,
+          query: t.query,
+          position: Math.round(t.position * 10) / 10,
+          impressions: t.impressions,
+          ctr: Math.round(t.ctr * 10000) / 10000,
+          action: t.seoTitle,
+          seoTitle: t.seoTitleAfter,
+          refusal: t.seoTitleRefusal,
+        })),
       },
       startTime,
     })
@@ -163,6 +185,7 @@ export async function GET(req: NextRequest) {
         saturated: autofix.saturated,
         outcomes: autofix.outcomes,
         targets: autofix.targets,
+        topPositionTargets: autofix.topPositionTargets,
       },
       // Echo the top few so a manual trigger shows results without the email.
       top: result.strikingQueries.slice(0, 8),

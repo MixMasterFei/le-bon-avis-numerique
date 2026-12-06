@@ -22,6 +22,11 @@
 //      Also runs on provisional fiches that carry an age estimate. Fully
 //      deterministic since 27 Nov 2026 (approved 21 Nov): the title is always
 //      buildCanonicalSeoTitle, no model call.
+//
+// A second pool (6 Dec 2026): pages already ranked < 8 that are shown a lot
+// and rarely clicked (selectTopPositionPages). Lever C ONLY — no link, no
+// synopsis, no model call — run before the striking pool so it gets the
+// shared title budget first (runTopPositionTitles).
 
 import OpenAI from "openai"
 import { MediaType } from "@prisma/client"
@@ -30,7 +35,7 @@ import { parseMediaRouteId } from "./media-route"
 import { buildCanonicalSeoTitle, isCanonicalSeoTitle, releaseYearOf } from "./fiche-title"
 import { isKnownAge } from "./age-label"
 import { hasHomonym } from "./homonyms"
-import type { StrikingQuery } from "./seo-striking-distance"
+import type { StrikingQuery, TopPositionPage } from "./seo-striking-distance"
 import { buildTextCompletionParams, createTextCompletion } from "./openai-text-model"
 
 // How many inbound similarity edges a target should have before we stop adding
@@ -381,7 +386,11 @@ export interface SeoAutofixResult {
     /** Synopsis rewrites that reached the model, and how many came back
      *  « ai-failed » — `degraded` when ≥ 50 % failed (model down?). */
     synopsisModel: SynopsisModelHealth
+    /** « Déjà bien placées, peu cliquées » pool — title lever only. */
+    topPositions: TopPositionsOutcome
   }
+  /** Per-page detail of the top-positions pool (email + cron_logs). */
+  topPositionTargets: TopPositionTarget[]
   /** Up to 30 refusals with their draft, so a human can judge the guards. */
   refusalsDetail: RefusalDetail[]
   section: string // markdown to append to the email
@@ -392,6 +401,63 @@ export function isSaturated(t: SeoActionTarget): boolean {
   const doneSynopsis = t.synopsis === "covered" || t.synopsis === "no-keyword"
   const doneTitle = t.seoTitle === "n/a" || t.seoTitle === "covered" || t.seoTitle === "too-long"
   return t.linksCreated.length === 0 && Boolean(t.linksSkippedReason) && doneSynopsis && doneTitle
+}
+
+export interface TopPositionTarget {
+  routeId: string
+  title: string
+  type: string
+  /** The page's most-shown query (reporting + the navigational-query check). */
+  query: string
+  position: number
+  impressions: number
+  ctr: number
+  seoTitle: Exclude<SeoActionTarget["seoTitle"], "n/a">
+  seoTitleAfter?: string
+  seoTitleRefusal?: string
+}
+
+export interface TopPositionsOutcome {
+  /** Pages in the pool (after thresholds and the per-run page cap). */
+  candidates: number
+  /** Distinct fiches examined. */
+  examined: number
+  set: number
+  wouldSet: number
+  /** Stored seoTitle already canonical for the current age. */
+  covered: number
+  /** Not even « — âge dès N ans » fits: default <title> kept. */
+  tooLong: number
+  /** Shared 12-titles cap reached. */
+  deferredCap: number
+  /** No age at all (provisional fiches WITH an age are handled). */
+  notEnriched: number
+  refused: number
+  flaggedJunk: number
+  skippedNonMedia: number
+  missingItems: number
+}
+
+/** Tallies for `outcomes.topPositions` — pure, for the tests. */
+export function topPositionsOutcome(
+  targets: Pick<TopPositionTarget, "seoTitle">[],
+  extra: { candidates: number; skippedNonMedia: number; missingItems: number },
+): TopPositionsOutcome {
+  const count = (a: TopPositionTarget["seoTitle"]) => targets.filter((t) => t.seoTitle === a).length
+  return {
+    candidates: extra.candidates,
+    examined: targets.length,
+    set: count("set"),
+    wouldSet: count("would-set"),
+    covered: count("covered"),
+    tooLong: count("too-long"),
+    deferredCap: count("deferred-cap"),
+    notEnriched: count("not-enriched"),
+    refused: count("refused"),
+    flaggedJunk: count("flagged-junk"),
+    skippedNonMedia: extra.skippedNonMedia,
+    missingItems: extra.missingItems,
+  }
 }
 
 export interface SynopsisModelHealth {
@@ -897,11 +963,123 @@ function pageRouteId(pageUrl: string): string | null {
   return m ? m[1] : null
 }
 
+/**
+ * « Déjà bien placées, peu cliquées » (approved by Xavier, 6 Dec 2026): pages
+ * ranked < 8 with ≥ 1,000 impressions and < 2 % CTR (selectTopPositionPages).
+ * Their problem is the snippet, not the ranking, so the ONLY lever is the
+ * deterministic canonical seoTitle — no maillage, no synopsis, no model call.
+ *
+ * Same rules as Lever C: decideSeoTitle (canonical title for the current age,
+ * shorter tails for long names, the year for a homonym, a stored canonical
+ * title never overwritten, provisional fiches with an age allowed), except
+ * that the display title answering the query is no reason to skip: the page
+ * is already found, the <title> is what makes it clicked.
+ *
+ * Runs BEFORE the striking pool and draws from the SAME 12-titles budget, so
+ * it is served first (these pages carry far more impressions). The weekly
+ * write volume is unchanged; striking titles past the cap wait a week, as
+ * they already do. Returns the titles decided this run (id → title) so the
+ * striking pool sees them as covered, dry run included.
+ */
+async function runTopPositionTitles(
+  pages: TopPositionPage[],
+  opts: { dryRun: boolean; cap: number },
+): Promise<{
+  targets: TopPositionTarget[]
+  used: number
+  decided: Map<string, string>
+  skippedNonMedia: number
+  missingItems: number
+}> {
+  const targets: TopPositionTarget[] = []
+  const decided = new Map<string, string>()
+  const seen = new Set<string>()
+  let used = 0
+  let skippedNonMedia = 0
+  let missingItems = 0
+
+  for (const p of pages) {
+    if (isOffTopicQuery(p.query)) continue // belt and braces: the selection already drops them
+    const routeId = pageRouteId(p.page)
+    const parsed = routeId ? parseMediaRouteId(routeId) : { type: null, id: "" }
+    if (!routeId || !parsed.type || !parsed.id) {
+      skippedNonMedia++
+      continue
+    }
+    if (seen.has(parsed.id)) continue
+    seen.add(parsed.id)
+
+    const item = await prisma.mediaItem.findUnique({
+      where: { id: parsed.id },
+      select: { id: true, title: true, type: true, expertAgeRec: true, seoTitle: true, isEnriched: true, releaseDate: true },
+    })
+    if (!item) {
+      missingItems++
+      continue
+    }
+
+    const needsHomonymCheck = (item.isEnriched || item.expertAgeRec != null) && !isJunkQuery(p.query)
+    const decision = decideSeoTitle({
+      query: p.query,
+      title: item.title,
+      age: item.expertAgeRec,
+      isEnriched: item.isEnriched,
+      storedSeoTitle: item.seoTitle,
+      titleNeedsKeyword: true,
+      homonym: needsHomonymCheck ? await hasHomonym(item) : false,
+      releaseDate: item.releaseDate,
+      capReached: !opts.dryRun && used >= opts.cap,
+    })
+
+    let seoTitle: TopPositionTarget["seoTitle"]
+    let seoTitleAfter: string | undefined
+    let seoTitleRefusal: string | undefined
+    if (decision.action === "write") {
+      if (opts.dryRun) {
+        seoTitle = "would-set"
+      } else {
+        used++
+        await prisma.mediaItem.update({ where: { id: item.id }, data: { seoTitle: decision.title } })
+        seoTitle = "set"
+      }
+      seoTitleAfter = decision.title
+      decided.set(item.id, decision.title)
+    } else if (decision.action === "refused") {
+      seoTitle = "refused"
+      seoTitleRefusal = decision.refusal
+    } else if (decision.action === "n/a") {
+      continue // unreachable: titleNeedsKeyword is always true here
+    } else {
+      seoTitle = decision.action
+    }
+
+    targets.push({
+      routeId: parsed.id,
+      title: item.title,
+      type: item.type,
+      query: p.query,
+      position: p.position,
+      impressions: p.impressions,
+      ctr: p.ctr,
+      seoTitle,
+      seoTitleAfter,
+      seoTitleRefusal,
+    })
+  }
+
+  return { targets, used, decided, skippedNonMedia, missingItems }
+}
+
 export async function runSeoAutofix(
   striking: StrikingQuery[],
-  opts: { dryRun: boolean },
+  opts: { dryRun: boolean; topPositions?: TopPositionPage[] },
 ): Promise<SeoAutofixResult> {
   const { dryRun } = opts
+
+  // 0. « Déjà bien placées, peu cliquées »: title lever only, first call on
+  // the shared title budget.
+  const topPool = opts.topPositions ?? []
+  const top = await runTopPositionTitles(topPool, { dryRun, cap: MAX_TITLE_REWRITES })
 
   // 1. Resolve + dedup by target media id; keep the highest-opportunity query per page.
   let skippedNonMedia = 0
@@ -926,7 +1104,7 @@ export async function runSeoAutofix(
 
   const targets: SeoActionTarget[] = []
   let rewritesUsed = 0
-  let titleRewritesUsed = 0
+  let titleRewritesUsed = top.used
   const startedAt = Date.now()
   const aiDeadline = startedAt + AI_DEADLINE_MS
 
@@ -1026,7 +1204,9 @@ export async function runSeoAutofix(
       title: item.title,
       age: item.expertAgeRec,
       isEnriched: item.isEnriched,
-      storedSeoTitle: item.seoTitle,
+      // A title the top-positions pool just decided counts as stored (a dry
+      // run must not report the same title twice).
+      storedSeoTitle: top.decided.get(item.id) ?? item.seoTitle,
       titleNeedsKeyword,
       homonym: needsHomonymCheck ? await hasHomonym(item) : false,
       releaseDate: item.releaseDate,
@@ -1119,6 +1299,11 @@ export async function runSeoAutofix(
       seoTitle: tally(targets.flatMap((t) => (t.seoTitleRefusal ? [t.seoTitleRefusal] : []))),
     },
     synopsisModel: synopsisModelHealth(targets),
+    topPositions: topPositionsOutcome(top.targets, {
+      candidates: topPool.length,
+      skippedNonMedia: top.skippedNonMedia,
+      missingItems: top.missingItems,
+    }),
   }
 
   return {
@@ -1139,10 +1324,12 @@ export async function runSeoAutofix(
     saturated,
     outcomes,
     refusalsDetail: refusalsDetail(targets),
-    section: buildActionsSection({
-      dryRun, targets, linksCreated, synopsesRewritten, titlesSet, skippedNonMedia, saturated,
-      linkOnlyExamined, linkOnlyLinksCreated,
-    }),
+    topPositionTargets: top.targets,
+    section:
+      buildActionsSection({
+        dryRun, targets, linksCreated, synopsesRewritten, titlesSet, skippedNonMedia, saturated,
+        linkOnlyExamined, linkOnlyLinksCreated,
+      }) + buildTopPositionsSection(dryRun, top.targets, topPool.length),
   }
 }
 
@@ -1173,6 +1360,38 @@ const SEO_TITLE_LABEL: Record<SeoActionTarget["seoTitle"], string> = {
   "refused": "titre SEO refusé — balise inchangée",
   "too-long": "titre trop long même pour la forme canonique courte — balise par défaut conservée",
   "n/a": "",
+}
+
+/**
+ * « Déjà bien placées, peu cliquées : titres posés » — its own short section
+ * of the weekly email. Lists the fiches where a title was (or would be)
+ * written or that need a look; the already-canonical ones are only counted.
+ */
+export function buildTopPositionsSection(dryRun: boolean, targets: TopPositionTarget[], candidates: number): string {
+  const lines: string[] = ["", "## Déjà bien placées, peu cliquées : titres posés", ""]
+  if (candidates === 0) {
+    lines.push("Aucune page en position < 8 avec au moins 1 000 impressions et un CTR < 2 % sur la période.")
+    return lines.join("\n")
+  }
+  const written = targets.filter((t) => t.seoTitle === "set" || t.seoTitle === "would-set").length
+  const covered = targets.filter((t) => t.seoTitle === "covered").length
+  lines.push(
+    `- Pages concernées : **${candidates}** · titres ${dryRun ? "à poser (simulation)" : "posés"} : **${written}** · déjà canoniques : ${covered}`,
+    "",
+  )
+  const fr = (n: number) => n.toFixed(1).replace(".", ",")
+  for (const t of targets) {
+    if (t.seoTitle === "covered") continue
+    const head = `- **${t.title}** — pos. ${fr(t.position)} · ${t.impressions} impressions · CTR ${fr(t.ctr * 100)} %`
+    if ((t.seoTitle === "set" || t.seoTitle === "would-set") && t.seoTitleAfter) {
+      lines.push(`${head} → « ${t.seoTitleAfter} »`)
+    } else if (t.seoTitle === "refused") {
+      lines.push(`${head} → ${SEO_TITLE_LABEL[t.seoTitle]} (${t.seoTitleRefusal ?? "?"})`)
+    } else {
+      lines.push(`${head} → ${SEO_TITLE_LABEL[t.seoTitle]}`)
+    }
+  }
+  return lines.join("\n")
 }
 
 function buildActionsSection(input: {

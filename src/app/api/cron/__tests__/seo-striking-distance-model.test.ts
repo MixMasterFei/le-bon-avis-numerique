@@ -21,7 +21,7 @@ vi.mock("@/lib/seo-autofix", async (importOriginal) => {
 })
 
 import { GET } from "../seo-striking-distance/route"
-import { synopsisModelHealth, type SeoActionTarget } from "@/lib/seo-autofix"
+import { synopsisModelHealth, topPositionsOutcome, type SeoActionTarget } from "@/lib/seo-autofix"
 
 function autofix(synopses: SeoActionTarget["synopsis"][]) {
   const targets = synopses.map((synopsis) => ({ synopsis, seoTitle: "n/a", linksCreated: [], title: "t", routeId: "r" }))
@@ -47,7 +47,9 @@ function autofix(synopses: SeoActionTarget["synopsis"][]) {
       links: {},
       refusals: { synopsis: {}, seoTitle: {} },
       synopsisModel: synopsisModelHealth(targets),
+      topPositions: topPositionsOutcome([], { candidates: 0, skippedNonMedia: 0, missingItems: 0 }),
     },
+    topPositionTargets: [],
     refusalsDetail: [],
     section: "\n## Actions",
   }

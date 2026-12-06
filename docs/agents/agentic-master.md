@@ -25,6 +25,13 @@ how sure it must be, what it costs, and how a human keeps control.
 - Never expose model or vendor names in rendered text.
 
 ## Open work (2026-11-27)
+- **6 Dec batch** (approved by Xavier), committed locally, not pushed:
+  - SEO agent, second pool « déjà bien placées, peu cliquées »: pages at position < 8,
+    ≥ 1,000 impressions, CTR < 2 % get the canonical `seoTitle` only (first call on the
+    shared 12-titles cap). **To do:** read the next Thursday row
+    (`outcomes.topPositions`, `details.topPositionTitles`) — expect Spider-Man: Brand New
+    Day, Backrooms, Scrooge (1951) set — then compare their CTR in Search Console 3–4
+    weeks later against L'Odyssée's 3.1 %.
 - **Text model migration `gpt-5-mini` → `gpt-6.1-terra`** (approved by Xavier; the GPT-5
   family is shut down on 11 Dec 2026). Committed locally on branch
   `worktree-agent-adcbecfee2e2fe3b8`, not pushed:
