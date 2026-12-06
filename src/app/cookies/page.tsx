@@ -58,7 +58,7 @@ export default function CookiesPage() {
       id: "analytics",
       name: "Mesure d’audience et de performance",
       description:
-        "Avec votre accord, Plausible, Vercel Analytics et Vercel Speed Insights mesurent la fréquentation, les interactions et les performances du site. Ces outils fonctionnent sans cookies publicitaires.",
+        "Avec votre accord, Plausible, Vercel Analytics et Vercel Speed Insights mesurent la fréquentation, les interactions et les performances du site. Avec ce même accord, lorsqu’une erreur survient, Sentry reçoit un enregistrement de la dernière minute de navigation, textes et champs de saisie masqués. Ces outils fonctionnent sans cookies publicitaires.",
       required: false,
       unused: false,
       examples: ["Pages visitées", "Performances du site", "Source du trafic"],

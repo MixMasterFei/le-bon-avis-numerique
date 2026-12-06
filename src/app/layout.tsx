@@ -5,6 +5,7 @@ import "./globals.css"
 import { SiteHeader } from "@/components/layout/SiteHeader"
 import { SiteFooter } from "@/components/layout/SiteFooter"
 import { CookieConsent } from "@/components/CookieConsent"
+import { SentryReplayConsent } from "@/components/SentryReplayConsent"
 import { TotemDockClient } from "@/components/totem/TotemDockClient"
 import { SessionProvider } from "@/components/providers/SessionProvider"
 import { SettingsProvider } from "@/contexts/SettingsContext"
@@ -187,6 +188,7 @@ export default async function RootLayout({
             <main className="flex-1">{children}</main>
             <SiteFooter showBlog={showBlog} />
             <CookieConsent />
+            <SentryReplayConsent />
             {totemEnabled && <TotemDockClient />}
           </SettingsProvider>
         </SessionProvider>
