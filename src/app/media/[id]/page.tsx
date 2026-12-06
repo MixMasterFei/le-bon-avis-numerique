@@ -1,6 +1,7 @@
 // Revalidate every hour — balances freshness with performance
 export const revalidate = 3600
 
+import { frenchGenres } from "@/lib/genre-label"
 import { Suspense } from "react"
 import type { Metadata } from "next"
 import { buildFicheDescription, buildFicheTitle, ficheTypicalAgeRange, seoTitleMatchesAge } from "@/lib/fiche-title"
@@ -171,7 +172,7 @@ export async function generateMetadata({ params }: MediaPageProps): Promise<Meta
       types: { "text/markdown": `/md/media/${routeId}` },
     },
     keywords: [
-      ...media.genres.slice(0, 5),
+      ...frenchGenres(media.genres).slice(0, 5),
       typeLabel,
       "avis parents",
       // Cover the real query variants by rating system: games skew PEGI,
@@ -258,7 +259,7 @@ function buildJsonLd(
         ...(media.releaseDate && { datePublished: media.releaseDate }),
         ...(media.contentUpdatedAt && { dateModified: media.contentUpdatedAt }),
         ...(media.director && { director: { "@type": "Person", name: media.director } }),
-        ...(media.genres.length > 0 && { genre: media.genres }),
+        ...(media.genres.length > 0 && { genre: frenchGenres(media.genres) }),
         ...(media.officialRating && { contentRating: officialRatingLabel(media.officialRating, media.type) }),
         // Totem's own verdict, machine-readable — the answer to "à partir de
         // quel âge", which is the query family these pages rank on.
@@ -279,7 +280,7 @@ function buildJsonLd(
         inLanguage: "fr",
         ...(media.releaseDate && { datePublished: media.releaseDate }),
         ...(media.contentUpdatedAt && { dateModified: media.contentUpdatedAt }),
-        ...(media.genres.length > 0 && { genre: media.genres }),
+        ...(media.genres.length > 0 && { genre: frenchGenres(media.genres) }),
         ...(media.officialRating && { contentRating: officialRatingLabel(media.officialRating, media.type) }),
         ...(typicalAgeRange && { typicalAgeRange }),
         ...(media.numberOfSeasons && { numberOfSeasons: media.numberOfSeasons }),
@@ -298,7 +299,7 @@ function buildJsonLd(
         inLanguage: "fr",
         ...(media.releaseDate && { datePublished: media.releaseDate }),
         ...(media.contentUpdatedAt && { dateModified: media.contentUpdatedAt }),
-        ...(media.genres.length > 0 && { genre: media.genres }),
+        ...(media.genres.length > 0 && { genre: frenchGenres(media.genres) }),
         ...(media.platforms.length > 0 && { gamePlatform: media.platforms }),
         ...(media.officialRating && { contentRating: officialRatingLabel(media.officialRating, media.type) }),
         ...(typicalAgeRange && { typicalAgeRange }),
@@ -317,7 +318,7 @@ function buildJsonLd(
         inLanguage: "fr",
         ...(media.releaseDate && { datePublished: media.releaseDate }),
         ...(media.contentUpdatedAt && { dateModified: media.contentUpdatedAt }),
-        ...(media.genres.length > 0 && { genre: media.genres }),
+        ...(media.genres.length > 0 && { genre: frenchGenres(media.genres) }),
         ...(aggregateRating && { aggregateRating }),
       }
       break

@@ -1,10 +1,11 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import { X } from "lucide-react"
 import { APERCU_AGE_BUCKETS } from "@/components/home-v2/apercuTheme"
+import { getCookieConsent, getServerCookieConsent, subscribeCookieConsent } from "@/lib/cookie-consent"
 
 /**
  * Conversion nudge for logged-out visitors. Appears after the user picks an
@@ -16,6 +17,10 @@ import { APERCU_AGE_BUCKETS } from "@/components/home-v2/apercuTheme"
 export function FamilyNudge({ selectedKeys, isLoggedIn }: { selectedKeys: string[]; isLoggedIn: boolean }) {
   const [shown, setShown] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
+  // One overlay at a time: the cookie banner comes first. Both sat at the
+  // bottom of the screen and the banner covered this card's button (audit,
+  // 6 Dec 2026). The nudge appears once the visitor has answered.
+  const consent = useSyncExternalStore(subscribeCookieConsent, getCookieConsent, getServerCookieConsent)
 
   useEffect(() => {
     if (selectedKeys.length > 0) queueMicrotask(() => setShown(true))
@@ -37,7 +42,7 @@ export function FamilyNudge({ selectedKeys, isLoggedIn }: { selectedKeys: string
     }
   }, [])
 
-  if (isLoggedIn || !shown) return null
+  if (isLoggedIn || !shown || consent.choice === "pending") return null
 
   const buckets = APERCU_AGE_BUCKETS.filter((b) => selectedKeys.includes(b.key))
 

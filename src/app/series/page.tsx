@@ -390,7 +390,7 @@ export default async function SeriesPage({ searchParams }: SeriesPageProps) {
           eyebrow: "Catalogue",
           titlePrefix: "Toutes les",
           titleAccent: "séries",
-          itemNoun: { singular: "série", plural: "séries" },
+          itemNoun: { singular: "série", plural: "séries", feminine: true },
           emptyTitle: "Aucune série à afficher",
           mediaType: "TV" as const,
         }

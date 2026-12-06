@@ -58,12 +58,15 @@ export function CookieConsent() {
                     </Link>
                   </p>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                {/* Wraps on phones: on one row the three buttons ran past a
+                    390 px screen and cut « Tout accepter » (audit, 6 Dec 2026).
+                    Refuse and accept stay the same width (CNIL: equal weight). */}
+                <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:shrink-0">
                   <Button
                     onClick={() => setShowDetails(true)}
                     variant="ghost"
                     size="sm"
-                    className="text-gray-500"
+                    className="w-full text-gray-500 sm:w-auto"
                   >
                     <Settings className="mr-1.5 h-3.5 w-3.5" />
                     Personnaliser
@@ -72,11 +75,11 @@ export function CookieConsent() {
                     onClick={handleRejectAll}
                     variant="outline"
                     size="sm"
-                    className="border-primary text-primary hover:bg-primary/5"
+                    className="flex-1 border-primary text-primary hover:bg-primary/5 sm:flex-none"
                   >
                     Tout refuser
                   </Button>
-                  <Button onClick={handleAcceptAll} size="sm">
+                  <Button onClick={handleAcceptAll} size="sm" className="flex-1 sm:flex-none">
                     Tout accepter
                   </Button>
                 </div>

@@ -41,6 +41,28 @@ describe("buildQuickAnswer", () => {
     )
   })
 
+  it("agrees the type noun: « une série conseillée », « un jeu vidéo conseillé »", () => {
+    const series = buildQuickAnswer({
+      title: "Squid Game",
+      type: "TV",
+      expertAgeRec: 16,
+      contentMetrics: { ...zeroMetrics, violence: 5 },
+      releaseDate: "2021-09-17",
+    })
+    expect(series.answer.startsWith("Squid Game (2021) est une série conseillée à partir de 16 ans")).toBe(true)
+    expect(series.answer).not.toMatch(/un série|série tv/i)
+    const game = buildQuickAnswer({ title: "Kraken", type: "GAME", expertAgeRec: 0, contentMetrics: zeroMetrics })
+    expect(game.answer.startsWith("Kraken est un jeu vidéo conseillé pour tous publics")).toBe(true)
+    const provisional = buildQuickAnswer({
+      title: "Kraken",
+      type: "TV",
+      expertAgeRec: 0,
+      contentMetrics: zeroMetrics,
+      hideContentAnalysis: true,
+    })
+    expect(provisional.answer.startsWith("Kraken est une série estimée tous publics (à confirmer)")).toBe(true)
+  })
+
   it("« tous publics » has no reason: elevated axes stay points to check", () => {
     const qa = buildQuickAnswer({
       title: "Kraken",

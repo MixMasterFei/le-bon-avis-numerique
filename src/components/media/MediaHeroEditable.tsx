@@ -16,6 +16,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { mediaTypeLabels } from "@/lib/utils"
 import { ageBadgeLabel, ageSentenceLabel } from "@/lib/age-label"
 import type { AgeRationale } from "@/lib/age-rationale"
+import { frenchGenres } from "@/lib/genre-label"
 
 interface Review {
   role: string
@@ -203,7 +204,7 @@ export function MediaHeroEditable({
           >
             {mediaTypeLabels[type]}
           </span>
-          {initialGenres.map((genre) => (
+          {frenchGenres(initialGenres).map((genre) => (
             <span key={genre} className={tagPill} style={tagStyle}>
               {genre}
             </span>
@@ -267,7 +268,7 @@ export function MediaHeroEditable({
         )}
         {isEditing ? (
           <span className="flex items-center gap-1.5">
-            <span className="text-sm">Réalisé par</span>
+            <span className="text-sm">{type === "GAME" ? "Développé par" : "Réalisé par"}</span>
             <Input
               value={director}
               onChange={(e) => setDirector(e.target.value)}
@@ -276,7 +277,7 @@ export function MediaHeroEditable({
             />
           </span>
         ) : (
-          initialDirector && <span>Réalisé par {initialDirector}</span>
+          initialDirector && <span>{type === "GAME" ? "Développé par" : "Réalisé par"} {initialDirector}</span>
         )}
       </div>
 

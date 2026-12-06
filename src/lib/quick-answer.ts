@@ -1,4 +1,3 @@
-import { mediaTypeLabels } from "@/lib/utils"
 import type { MediaType } from "@/lib/media-route"
 import { isKnownAge } from "@/lib/age-label"
 import { buildFicheReasons, UNNAMED_SIGNAL_SENTENCE } from "@/lib/fiche-reasons"
@@ -54,6 +53,26 @@ function ageVerdict(age: number): string {
   return age === 0 ? "pour tous publics" : `à partir de ${age} ans`
 }
 
+/**
+ * The type noun with its article, and the gender the participles agree with:
+ * « une série conseillée », never « un série tv conseillé » (it used to come
+ * from the lower-cased display label, on every series fiche and in the FAQ
+ * JSON-LD).
+ */
+const TYPE_NOUNS: Record<string, { noun: string; feminine: boolean }> = {
+  MOVIE: { noun: "un film", feminine: false },
+  TV: { noun: "une série", feminine: true },
+  GAME: { noun: "un jeu vidéo", feminine: false },
+  BOOK: { noun: "un livre", feminine: false },
+  APP: { noun: "une application", feminine: true },
+  MANGA: { noun: "un manga", feminine: false },
+}
+
+export function typeNoun(type: string): { noun: string; agree: (participle: string) => string } {
+  const entry = TYPE_NOUNS[type] ?? { noun: "un contenu", feminine: false }
+  return { noun: entry.noun, agree: (participle) => (entry.feminine ? `${participle}e` : participle) }
+}
+
 function releaseYear(date: string | Date | null | undefined): number | null {
   if (!date) return null
   const year = typeof date === "string" ? Number(date.slice(0, 4)) : date.getUTCFullYear()
@@ -63,7 +82,7 @@ function releaseYear(date: string | Date | null | undefined): number | null {
 // Shared by the media detail page (FAQPage JSON-LD + hero block) and
 // the /md/media/[id] route, so both renders give the same wording.
 export function buildQuickAnswer(input: QuickAnswerInput): QuickAnswer {
-  const typeLabel = mediaTypeLabels[input.type]?.toLowerCase() || "contenu"
+  const { noun, agree } = typeNoun(String(input.type))
   // The question keeps the bare title (it mirrors the search); the answer
   // names the work with its year.
   const question = `${input.title} : à partir de quel âge ? Est-il adapté aux enfants ?`
@@ -84,7 +103,7 @@ export function buildQuickAnswer(input: QuickAnswerInput): QuickAnswer {
     if (!isKnownAge(ageRec)) {
       return {
         question,
-        answer: `${media.title} est un ${typeLabel} dont l'âge conseillé reste à confirmer par Totem Avisé. ${pending}`,
+        answer: `${media.title} est ${noun} dont l'âge conseillé reste à confirmer par Totem Avisé. ${pending}`,
         age: "à un âge encore à confirmer",
         sensitiveText: pending,
         positiveText: "",
@@ -93,8 +112,8 @@ export function buildQuickAnswer(input: QuickAnswerInput): QuickAnswer {
     const age = `${ageVerdict(ageRec)} (à confirmer)`
     const lead =
       ageRec === 0
-        ? `${media.title} est un ${typeLabel} estimé tous publics (à confirmer) par Totem Avisé.`
-        : `${media.title} est un ${typeLabel} dont l'âge est estimé ${age} par Totem Avisé.`
+        ? `${media.title} est ${noun} ${agree("estimé")} tous publics (à confirmer) par Totem Avisé.`
+        : `${media.title} est ${noun} dont l'âge est estimé ${age} par Totem Avisé.`
     return { question, answer: `${lead} ${pending}`, age, sensitiveText: pending, positiveText: "" }
   }
 
@@ -125,7 +144,7 @@ export function buildQuickAnswer(input: QuickAnswerInput): QuickAnswer {
   // partir de quel âge » gets the reason in the answer itself. Only for a
   // minimum age — « tous publics » has no reason, its signals stay « à
   // surveiller ». Built from the stored analysis only, never a new age.
-  const head = `${media.title} est un ${typeLabel} conseillé ${age} par Totem Avisé`
+  const head = `${media.title} est ${noun} ${agree("conseillé")} ${age} par Totem Avisé`
   const verdict =
     reasons.length === 0
       ? `${head}. ${sensitiveText}`
