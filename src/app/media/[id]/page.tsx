@@ -4,7 +4,9 @@ export const revalidate = 3600
 import { frenchGenres } from "@/lib/genre-label"
 import { Suspense } from "react"
 import type { Metadata } from "next"
-import { buildFicheDescription, buildFicheTitle, ficheTypicalAgeRange, seoTitleMatchesAge } from "@/lib/fiche-title"
+import { buildFicheDescription, buildFicheTitle, ficheTypicalAgeRange, pickVersionContrast, seoTitleMatchesAge } from "@/lib/fiche-title"
+import { getEditorialClusterEntries } from "@/lib/media-versions"
+import { isKnownAge } from "@/lib/age-label"
 import { buildFicheReasons } from "@/lib/fiche-reasons"
 import { BookOpen } from "lucide-react"
 import { guideKeyForTitle } from "@/lib/game-guides"
@@ -151,6 +153,18 @@ export async function generateMetadata({ params }: MediaPageProps): Promise<Meta
   // pre-release / never-analysed fiches keep the synopsis description.
   const analysis =
     !hide && media.hasContentAnalysis ? buildFicheReasons({ type: media.type, contentMetrics: media.contentMetrics }) : null
+  // Growth test approved by Xavier on 11 Dec 2026: the description echoes the
+  // searcher's question (« à partir de quel âge ? ») and, when another version
+  // of the same work has a different age (Scrooge 1951 dès 8 / 2026 dès 12),
+  // says so. Kill switch: FICHE_DESCRIPTION_QUESTION="false" (the question
+  // only — the version contrast is a plain fact and stays).
+  const versionContrast =
+    analysis && isKnownAge(media.expertAgeRec)
+      ? pickVersionContrast(
+          { title: media.title, type: media.type, age: media.expertAgeRec, releaseDate: media.releaseDate },
+          await getEditorialClusterEntries(media.id),
+        )
+      : null
   const description = buildFicheDescription({
     age: media.expertAgeRec,
     provisional: hide,
@@ -159,6 +173,8 @@ export async function generateMetadata({ params }: MediaPageProps): Promise<Meta
     releaseDate: media.releaseDate,
     title: media.title,
     analysis,
+    question: process.env.FICHE_DESCRIPTION_QUESTION !== "false",
+    versionContrast,
   })
 
   const ogType = media.type === "MOVIE" ? "video.movie"
