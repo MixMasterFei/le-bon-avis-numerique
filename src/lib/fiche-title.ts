@@ -22,6 +22,7 @@
  */
 
 import { ageInlineLabel, ageSentenceLabel, isKnownAge } from "@/lib/age-label"
+import { workNameKey } from "@/lib/work-name"
 import { capitalizeFr, UNNAMED_SIGNAL_SENTENCE, unnamedSignalSentence, type FicheReasons } from "@/lib/fiche-reasons"
 
 /** Page-specific budget, leaving room for the " | Totem Avisé" suffix. */
@@ -218,6 +219,10 @@ export interface FicheDescriptionInput extends FicheAgeInput {
    * description below.
    */
   analysis?: AnalysisReasons | null
+  /** Analysis-led only: open on « à partir de quel âge ? » (FICHE_DESCRIPTION_QUESTION). */
+  question?: boolean
+  /** Analysis-led only: another version of the work with a different age. */
+  versionContrast?: VersionContrast | null
 }
 
 /** What the analysis-led description reads from `buildFicheReasons`. */
@@ -240,18 +245,46 @@ export function buildAnalysisDescription({
   age,
   releaseDate,
   analysis,
+  question = false,
+  versionContrast = null,
 }: {
   title: string
   age: number
   releaseDate?: string | Date | null
   analysis: AnalysisReasons
+  /** Echo the searcher's question (« à partir de quel âge ? ») — FICHE_DESCRIPTION_QUESTION. */
+  question?: boolean
+  /** Another version of the same work with a different age (`pickVersionContrast`). */
+  versionContrast?: VersionContrast | null
 }): string | null {
   const name = title.trim()
   const inline = ageInlineLabel(age)
   if (!name || !inline) return null
   const year = releaseYearOf(releaseDate)
-  const head = `${year ? `${name} (${year})` : name} : conseillé ${inline}.`
+  const label = year ? `${name} (${year})` : name
+  const contrast = versionContrast
+    ? `, contre ${versionContrast.age === 0 ? "tous publics" : `dès ${versionContrast.age} ans`} pour la version de ${versionContrast.year}`
+    : ""
 
+  // Heads from the richest to the plainest: the sibling's age is worth more
+  // than a third reason, so reasons are dropped first, then the contrast,
+  // then the question.
+  const heads: string[] = []
+  if (question) {
+    if (contrast) heads.push(`${label} : à partir de quel âge ? Conseillé ${inline}${contrast}.`)
+    heads.push(`${label} : à partir de quel âge ? Conseillé ${inline}.`)
+  }
+  if (contrast) heads.push(`${label} : conseillé ${inline}${contrast}.`)
+  heads.push(`${label} : conseillé ${inline}.`)
+
+  for (const head of heads) {
+    const found = analysisCandidates(head, analysis).find((c) => c.length <= MAX_DESCRIPTION)
+    if (found) return found
+  }
+  return null
+}
+
+function analysisCandidates(head: string, analysis: AnalysisReasons): string[] {
   const candidates: string[] = []
   for (let n = analysis.reasons.length; n >= 1; n--) {
     candidates.push(`${head} ${capitalizeFr(analysis.reasons.slice(0, n).join(", "))}. ${ANALYSIS_TAIL}`)
@@ -267,7 +300,48 @@ export function buildAnalysisDescription({
     }
   }
   candidates.push(`${head} ${ANALYSIS_TAIL}`)
-  return candidates.find((c) => c.length <= MAX_DESCRIPTION) ?? null
+  return candidates
+}
+
+/** Age and year of another version of the same work, for the description. */
+export interface VersionContrast {
+  age: number
+  year: number
+}
+
+/** The minimum a « Autres versions » entry carries (src/lib/media-versions.ts). */
+export interface VersionSibling {
+  title: string
+  type: string
+  releaseDate: Date | string | null
+  expertAgeRec: number | null
+  isEnriched?: boolean
+}
+
+/**
+ * The version a parent most likely confuses with this one: same work name
+ * (Scrooge (Un Conte De Noël) 1951 vs Scrooge 2026), same type, analysed, a
+ * DIFFERENT age and another year — the most recent one wins. Sequels with
+ * their own names (Hunger Games : L'Embrasement) never qualify. Null when none.
+ * The ages come from the catalogue rows, never typed by hand.
+ */
+export function pickVersionContrast(
+  current: { title: string; type: string; age: number; releaseDate?: Date | string | null },
+  siblings: readonly VersionSibling[],
+): VersionContrast | null {
+  const key = workNameKey(current.title)
+  if (!key) return null
+  const currentYear = releaseYearOf(current.releaseDate)
+  let best: VersionContrast | null = null
+  for (const s of siblings) {
+    if (s.type !== current.type || s.isEnriched === false) continue
+    if (!isKnownAge(s.expertAgeRec) || s.expertAgeRec === current.age) continue
+    if (workNameKey(s.title) !== key) continue
+    const year = releaseYearOf(s.releaseDate)
+    if (!year || year === currentYear) continue
+    if (!best || year > best.year) best = { age: s.expertAgeRec, year }
+  }
+  return best
 }
 
 function truncate(text: string, max: number): string {
@@ -302,10 +376,12 @@ export function buildFicheDescription({
   releaseDate,
   title,
   analysis,
+  question,
+  versionContrast,
 }: FicheDescriptionInput): string {
   // Analysis-led when the analysis exists and the verdict is not an estimate.
   if (analysis && !provisional && isKnownAge(age) && title) {
-    const described = buildAnalysisDescription({ title, age, releaseDate, analysis })
+    const described = buildAnalysisDescription({ title, age, releaseDate, analysis, question, versionContrast })
     if (described) return described
   }
 
