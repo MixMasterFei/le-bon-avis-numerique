@@ -12,7 +12,7 @@ export const metadata = {
 }
 
 export default function ConfidentialitePage() {
-  const lastUpdate = "6 décembre 2026"
+  const lastUpdate = "12 décembre 2026"
   const { contactEmail } = LEGAL_IDENTITY
 
   return (
@@ -142,10 +142,34 @@ export default function ConfidentialitePage() {
               l&apos;outil appelé, le résultat (trouvé, introuvable, erreur) et la durée de traitement, ainsi que
               le nom de l&apos;assistant à l&apos;origine de la requête. Nos statistiques d&apos;usage comptent, par
               jour et par assistant, les appels de chaque outil et les fiches consultées, sans jamais le texte de
-              la question. Comme pour toute visite du site, notre
+              la question. Pour éviter les abus, l&apos;adresse IP d&apos;où arrive la requête sert aussi à
+              compter le nombre de demandes par minute : ce compteur reste en mémoire une minute et
+              n&apos;est jamais enregistré. Comme pour toute visite du site, notre
               hébergeur conserve des journaux de connexion (adresse IP, date). Votre conversation avec
               l&apos;assistant relève de la politique de confidentialité de son éditeur : Totem Avisé n&apos;y a
               pas accès.
+            </p>
+
+            <h4 className="font-semibold mt-4">3.7 Assistant Totem et recherche en langage naturel</h4>
+            <p>
+              Quand vous posez une question à l&apos;assistant Totem ou à la recherche en langage
+              naturel, nous enregistrons le texte de votre question et la réponse, pour afficher
+              l&apos;historique de la conversation et vérifier la qualité des réponses. Si vous êtes
+              connecté, les informations de votre profil familial utiles à la réponse (prénoms, âges,
+              préférences) sont utilisées pour la composer. Des membres habilités de l&apos;équipe
+              peuvent relire ces conversations pour corriger une erreur ou améliorer le service.
+              N&apos;y indiquez pas d&apos;informations que vous ne souhaitez pas partager (nom de famille,
+              adresse, santé…).
+            </p>
+
+            <h4 className="font-semibold mt-4">3.8 Tableaux partagés et votes</h4>
+            <p>
+              Un tableau partagé conserve la sélection de titres et son titre, jamais les données de
+              votre famille : une personne qui ouvre le lien ne voit ni prénoms, ni âges, ni
+              préférences. Pour voter sur un tableau, un participant indique un prénom, visible par
+              toutes les personnes qui ont le lien, et reçoit un cookie technique (« totem_votant »,
+              12 mois) qui l&apos;identifie de façon anonyme pour ne compter son vote qu&apos;une fois.
+              Aucun compte n&apos;est nécessaire.
             </p>
           </CardContent>
         </Card>
@@ -193,6 +217,22 @@ export default function ConfidentialitePage() {
                   <tr className="border-b">
                     <td className="py-2 pr-4">Amélioration des services</td>
                     <td className="py-2">Intérêt légitime</td>
+                  </tr>
+                  <tr className="border-b">
+                    <td className="py-2 pr-4">Assistant Totem, recherche en langage naturel, tableaux et votes</td>
+                    <td className="py-2">Exécution du contrat (conditions d&apos;utilisation)</td>
+                  </tr>
+                  <tr className="border-b">
+                    <td className="py-2 pr-4">Connecteur pour assistants IA</td>
+                    <td className="py-2">Intérêt légitime</td>
+                  </tr>
+                  <tr className="border-b">
+                    <td className="py-2 pr-4">Détection des erreurs (sans enregistrement de navigation)</td>
+                    <td className="py-2">Intérêt légitime</td>
+                  </tr>
+                  <tr className="border-b">
+                    <td className="py-2 pr-4">Enregistrement de la navigation en cas d&apos;erreur</td>
+                    <td className="py-2">Consentement</td>
                   </tr>
                   <tr>
                     <td className="py-2 pr-4">Réponse aux obligations légales</td>
@@ -338,11 +378,27 @@ export default function ConfidentialitePage() {
                 <tbody>
                   <tr className="border-b">
                     <td className="py-2 pr-4">Données de compte</td>
-                    <td className="py-2">Durée de l&apos;inscription + 3 ans après suppression</td>
+                    <td className="py-2">Jusqu&apos;à la suppression du compte, effacées immédiatement et en une seule fois</td>
                   </tr>
                   <tr className="border-b">
                     <td className="py-2 pr-4">Avis et contributions</td>
-                    <td className="py-2">Durée de publication + 1 an après suppression</td>
+                    <td className="py-2">Jusqu&apos;à leur suppression par vous, ou avec votre compte</td>
+                  </tr>
+                  <tr className="border-b">
+                    <td className="py-2 pr-4">Conversations avec l&apos;assistant Totem</td>
+                    <td className="py-2">Jusqu&apos;à la suppression du compte ; 12 mois après le dernier message pour une conversation sans compte</td>
+                  </tr>
+                  <tr className="border-b">
+                    <td className="py-2 pr-4">Recherches en langage naturel</td>
+                    <td className="py-2">90 jours</td>
+                  </tr>
+                  <tr className="border-b">
+                    <td className="py-2 pr-4">Tableaux partagés et votes</td>
+                    <td className="py-2">Lien de partage : 30 jours ; tableau enregistré : jusqu&apos;à sa suppression ; les votes suivent le tableau</td>
+                  </tr>
+                  <tr className="border-b">
+                    <td className="py-2 pr-4">Statistiques du connecteur pour assistants IA</td>
+                    <td className="py-2">Comptages par jour, sans donnée personnelle</td>
                   </tr>
                   <tr className="border-b">
                     <td className="py-2 pr-4">Données de navigation (cookies)</td>
@@ -412,7 +468,10 @@ export default function ConfidentialitePage() {
             <p>
               Les données relatives aux enfants (prénom, âge, réactions) sont saisies
               par les parents dans le cadre de la fonctionnalité « Ma famille » et restent
-              sous leur contrôle total. Ces données ne sont jamais partagées publiquement.
+              sous leur contrôle total. Ces données ne sont jamais partagées publiquement ni
+              affichées sur un tableau partagé ; elles ne sont transmises à notre prestataire
+              d&apos;intelligence artificielle que lorsque vous utilisez l&apos;assistant Totem ou la
+              recherche en langage naturel en étant connecté.
             </p>
             <p>
               Si vous êtes parent et souhaitez supprimer les données de vos enfants,

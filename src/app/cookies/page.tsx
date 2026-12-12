@@ -52,7 +52,7 @@ export default function CookiesPage() {
         "Ces cookies sont nécessaires au fonctionnement du site. Ils permettent d’utiliser les fonctionnalités de base comme la navigation et l’accès aux zones sécurisées.",
       required: true,
       unused: false,
-      examples: ["Session utilisateur", "Préférences d’affichage", "Sécurité"],
+      examples: ["Session utilisateur", "Préférences d’affichage", "Sécurité", "Vote sur un tableau partagé (identifiant anonyme, 12 mois)"],
     },
     {
       id: "analytics",
