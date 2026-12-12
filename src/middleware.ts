@@ -15,6 +15,13 @@ import { resolveMergedMediaPath } from "@/lib/merged-media"
 import { encodedFicheRedirectPath } from "@/lib/media-route"
 import { isCronJobRequest } from "@/lib/cron-credential"
 import { isGuideReleased } from "@/lib/game-guide-flag"
+import {
+  checkMcpRateLimit,
+  createMcpRateLimitStore,
+  isMcpPath,
+  isMcpServerDisabled,
+  mcpRefusalBody,
+} from "@/lib/mcp/rate-limit"
 
 // Security headers applied to all responses
 function applySecurityHeaders(response: NextResponse): NextResponse {
@@ -78,6 +85,10 @@ const RATE_LIMITS: Record<string, { maxRequests: number; windowMs: number }> = {
   admin: { maxRequests: 50, windowMs: 60000 },
   totem: { maxRequests: 20, windowMs: 60000 },
 }
+
+// The public MCP connector has its own limiter (per-IP tiers by User-Agent +
+// a global ceiling + the MCP_SERVER kill switch): src/lib/mcp/rate-limit.ts.
+const mcpRateLimitStore = createMcpRateLimitStore()
 
 // In-memory rate limiting (per-instance only).
 const rateLimitStore = new Map<
@@ -248,8 +259,38 @@ export async function middleware(request: NextRequest, event: NextFetchEvent) {
     )
   }
 
+  // MCP connector: kill switch, then its own limiter (assistants arrive from a
+  // few shared addresses, so the generic per-IP bucket below would refuse real
+  // users). Never falls through to the generic bucket.
+  if (isMcpPath(pathname)) {
+    const mcpHeaders = { "Content-Type": "application/json", "Cache-Control": "no-store" }
+    if (isMcpServerDisabled()) {
+      return applySecurityHeaders(new NextResponse(mcpRefusalBody("disabled"), {
+        status: 503,
+        headers: { ...mcpHeaders, "Retry-After": "3600" },
+      }))
+    }
+    if (!RATE_LIMIT_DISABLED) {
+      const mcpLimit = checkMcpRateLimit(
+        mcpRateLimitStore,
+        getClientIpFromHeaders(request.headers),
+        request.headers.get("user-agent"),
+      )
+      if (!mcpLimit.allowed) {
+        return applySecurityHeaders(new NextResponse(mcpRefusalBody("rate", mcpLimit.retryAfterSeconds), {
+          status: 429,
+          headers: {
+            ...mcpHeaders,
+            "Retry-After": String(mcpLimit.retryAfterSeconds),
+            "X-RateLimit-Scope": mcpLimit.scope,
+          },
+        }))
+      }
+    }
+  }
+
   // Apply rate limiting for API routes
-  if (pathname.startsWith("/api/") && !RATE_LIMIT_DISABLED) {
+  if (pathname.startsWith("/api/") && !isMcpPath(pathname) && !RATE_LIMIT_DISABLED) {
     const clientIp = getClientIpFromHeaders(request.headers)
     const limitType = getRateLimitType(pathname)
 
