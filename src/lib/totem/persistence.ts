@@ -29,7 +29,7 @@ export async function getOrCreateConversation(params: ResolveConversationParams)
     }
   }
 
-  return prisma.totemConversation.create({
+  const created = await prisma.totemConversation.create({
     data: {
       userId: userId ?? null,
       sessionId,
@@ -37,6 +37,40 @@ export async function getOrCreateConversation(params: ResolveConversationParams)
       familyMemberContext: familyMemberContext ?? Prisma.JsonNull,
     },
   })
+  if (Math.floor(Math.random() * ANON_PRUNE_EVERY) === 0) void pruneAnonymousConversations()
+  return created
+}
+
+/**
+ * Retention promised by the privacy policy (§ 7, 12 Dec 2026): a conversation
+ * held WITHOUT an account is deleted 12 months after its last message. An
+ * account's conversations leave with the account (account-deletion.ts).
+ * Messages and their feedback cascade with the conversation.
+ */
+export const ANON_CONVERSATION_RETENTION_MONTHS = 12
+const ANON_PRUNE_EVERY = 50
+
+export function anonymousConversationCutoff(now: Date = new Date()): Date {
+  const cutoff = new Date(now)
+  cutoff.setUTCMonth(cutoff.getUTCMonth() - ANON_CONVERSATION_RETENTION_MONTHS)
+  return cutoff
+}
+
+/**
+ * Deletes account-less conversations past the retention window. Runs, fire
+ * and forget, on about one conversation creation in 50 (same pattern as the
+ * « Recherche magique » 90-day sweep); a missed sweep is caught by a later one.
+ * Never throws.
+ */
+export async function pruneAnonymousConversations(now: Date = new Date()): Promise<number> {
+  try {
+    const { count } = await prisma.totemConversation.deleteMany({
+      where: { userId: null, lastMessageAt: { lt: anonymousConversationCutoff(now) } },
+    })
+    return count
+  } catch {
+    return 0
+  }
 }
 
 export interface RecordUserMessageParams {
