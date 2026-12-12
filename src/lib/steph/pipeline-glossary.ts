@@ -349,6 +349,15 @@ export const PIPELINE_TASKS: PipelineTaskInfo[] = [
     partialIsNormal: true,
   },
   {
+    task: "retention-sweep",
+    label: "Suppression des données expirées",
+    family: "surveillance",
+    cadence: "Chaque nuit, 4 h 11",
+    what: "Supprime ce que la politique de confidentialité promet de supprimer : conversations sans compte après 12 mois, recherches après 90 jours, tableaux partagés dont le lien a expiré.",
+    why: "Une promesse faite aux familles n'est tenue que si elle s'exécute toute seule, même les nuits où personne ne visite le site.",
+    staleAfterHours: 36,
+  },
+  {
     task: "debt-digest",
     label: "Bilan hebdomadaire",
     family: "surveillance",

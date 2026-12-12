@@ -71,10 +71,12 @@ interface Window {
 export interface McpRateLimitStore {
   perIp: Map<string, Window>
   global: Window
+  /** Last time expired per-IP entries were cleared. */
+  lastSweepAt: number
 }
 
 export function createMcpRateLimitStore(): McpRateLimitStore {
-  return { perIp: new Map(), global: { count: 0, resetAt: 0 } }
+  return { perIp: new Map(), global: { count: 0, resetAt: 0 }, lastSweepAt: 0 }
 }
 
 export type McpRateLimitResult =
@@ -102,8 +104,14 @@ export function checkMcpRateLimit(
     return { allowed: false, scope: "global", retryAfterSeconds: secondsUntil(store.global.resetAt, now) }
   }
 
-  if (store.perIp.size > MAX_TRACKED_IPS) {
+  // Privacy policy § 3.6: an IP is kept only while its one-minute window is
+  // open. Expired entries are cleared at the first request once a window has
+  // passed (at most one pass per minute, so the cost stays flat), and right
+  // away if the map grows past the cap. Nothing here is ever persisted; an
+  // idle instance keeps nothing past its own shutdown.
+  if (now - store.lastSweepAt >= windowMs || store.perIp.size > MAX_TRACKED_IPS) {
     for (const [key, w] of store.perIp) if (w.resetAt <= now) store.perIp.delete(key)
+    store.lastSweepAt = now
   }
   const tier = mcpCallerTier(userAgent)
   const perIpMax = tier === "assistant" ? MCP_RATE_LIMITS.assistantPerIp : MCP_RATE_LIMITS.otherPerIp

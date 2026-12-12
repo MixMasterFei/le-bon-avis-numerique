@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og"
+import { NEUTRAL_BOARD_HEADING } from "@/lib/nl-search/board-privacy"
 import { loadBoard } from "@/lib/nl-search/boards"
 
 // Branded 1200×630 social card for a shared board. A pasted link should look
@@ -23,15 +24,17 @@ export default async function BoardOgImage({ params }: { params: Promise<{ id: s
   const { id } = await params
   const board = await loadBoard(id).catch(() => null)
 
-  const heading = board?.title ?? board?.query ?? "Une sélection famille"
-  const headingSize = heading.length > 70 ? 46 : heading.length > 40 ? 56 : 68
+  // PRIVACY: the preview travels further than the page (messaging apps fetch
+  // it signed out and keep a copy), so it carries none of the parent's words —
+  // no question, no private title, no age, no theme that could hint at the
+  // reason for the search. Only the kind of selection (board-privacy.ts).
+  const heading = NEUTRAL_BOARD_HEADING
+  const headingSize = 68
 
   const chips: string[] = []
   if (board) {
     const { intent } = board
     chips.push(intent.mediaType === "GAME" ? "Jeux vidéo" : intent.mediaType === "TV" ? "Séries" : "Films")
-    if (intent.maxAge !== null) chips.push(`jusqu'à ${intent.maxAge} ans`)
-    for (const theme of intent.themes.slice(0, 2)) chips.push(theme)
   }
 
   return new ImageResponse(

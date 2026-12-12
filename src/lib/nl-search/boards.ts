@@ -103,6 +103,18 @@ export async function createBoard(input: CreateBoardInput): Promise<BoardRecord 
 }
 
 /**
+ * Deletes shared (unsaved) boards whose link has expired, and returns how many
+ * went. Their votes cascade (013_board_votes.sql). Saved boards never expire.
+ * Throws on a database error — used by the nightly retention job.
+ */
+export async function deleteExpiredSharedBoards(now: Date = new Date()): Promise<number> {
+  const { count } = await prisma.decouverteBoard.deleteMany({
+    where: { saved: false, expiresAt: { lt: now } },
+  })
+  return count
+}
+
+/**
  * Loads a board for rendering. Returns null when it does not exist or its share
  * window has closed — an expired link reads as gone rather than as an error.
  */

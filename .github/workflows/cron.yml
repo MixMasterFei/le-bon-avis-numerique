@@ -116,6 +116,7 @@ on:
           - family-content-agent
           - supervisor
           - debt-digest
+          - retention-sweep
           - seo-striking-distance
           - revert-unreleased
           - game-guides-check
@@ -601,6 +602,35 @@ jobs:
               break
             fi
           done
+          echo "::endgroup::"
+
+  # ── Daily: retention sweep (privacy policy § 7) ──────────────────
+  # Deletes account-less assistant conversations after 12 months, searches
+  # after 90 days and expired unsaved shared boards (src/lib/retention-sweep.ts).
+  # Same slot as the enrichment, deliberately WITHOUT the late-guard: it is
+  # idempotent, so a late run plus a re-dispatched one is harmless. It also
+  # runs on task=enrich, the task the heartbeat re-dispatches when the 04:11
+  # slot is missed, so a missed night is caught the same day.
+  retention-sweep:
+    name: Retention Sweep
+    runs-on: ubuntu-latest
+    environment: Production
+    timeout-minutes: 5
+    if: >-
+      github.event.schedule == '11 4 * * *' ||
+      github.event.inputs.task == 'retention-sweep' ||
+      github.event.inputs.task == 'enrich' ||
+      github.event.inputs.task == 'all'
+    steps:
+      - name: Delete data past its retention period
+        run: |
+          set -o pipefail
+          echo "::group::Retention sweep"
+          # A failure is already logged (error → failure email); failing the
+          # step as well makes it visible in the Actions tab.
+          curl -sSL --fail-with-body --max-time 90 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "$SITE_URL/api/cron/retention-sweep" | jq -c .
           echo "::endgroup::"
 
   # ── Manual: deterministic age-floor sweep ────────────────────────

@@ -69,6 +69,29 @@ describe("checkMcpRateLimit", () => {
     expect(refused).toMatchObject({ allowed: false, retryAfterSeconds: 30 })
     expect(checkMcpRateLimit(store, "4.4.4.4", SCRIPT, now + MCP_RATE_LIMITS.windowMs)).toEqual({ allowed: true })
   })
+
+  it("forgets an address once its minute is over, on a quiet instance far below the cap", () => {
+    // Privacy policy § 3.6: the IP is cleared at the next request after its
+    // window, not only when thousands of addresses pile up.
+    const store = createMcpRateLimitStore()
+    const t0 = 1_000_000
+    checkMcpRateLimit(store, "5.5.5.5", SCRIPT, t0)
+    checkMcpRateLimit(store, "6.6.6.6", CLAUDE, t0 + 10_000)
+    expect(store.perIp.size).toBe(2)
+    // An idle gap, then one unrelated request: both old windows are over.
+    checkMcpRateLimit(store, "7.7.7.7", SCRIPT, t0 + 10_000 + MCP_RATE_LIMITS.windowMs)
+    expect([...store.perIp.keys()]).toEqual(["other:7.7.7.7"])
+  })
+
+  it("keeps an address whose window is still open", () => {
+    const store = createMcpRateLimitStore()
+    const t0 = 2_000_000
+    checkMcpRateLimit(store, "8.8.8.8", SCRIPT, t0)
+    checkMcpRateLimit(store, "9.9.9.9", SCRIPT, t0 + 50_000)
+    checkMcpRateLimit(store, "1.2.3.4", SCRIPT, t0 + MCP_RATE_LIMITS.windowMs)
+    expect(store.perIp.has("other:8.8.8.8")).toBe(false)
+    expect(store.perIp.has("other:9.9.9.9")).toBe(true)
+  })
 })
 
 describe("paths, kill switch and refusal body", () => {

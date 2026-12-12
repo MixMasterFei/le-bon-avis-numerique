@@ -81,6 +81,21 @@ export const EXPECTED_TASKS: ExpectedTask[] = [
   { task: "import-games", staleAfterHours: 36, outputMetric: { key: "fetched", label: "Jeux récupérés" } },
   { task: "release-alerts", staleAfterHours: 36, outputMetric: { key: "notified", label: "Alertes de sortie envoyées" } },
   {
+    // Nightly retention job (src/lib/retention-sweep.ts): deletes what the
+    // privacy policy says is deleted (account-less conversations after 12
+    // months, searches after 90 days, expired shared boards). A missed night
+    // means records outlive the promise, hence the tight window. Idempotent,
+    // so the remediation is safe.
+    task: "retention-sweep",
+    staleAfterHours: 36,
+    activatedAt: "2026-12-13",
+    remediation: {
+      label: "Relance de la suppression des données expirées",
+      method: "GET",
+      path: "/api/cron/retention-sweep",
+    },
+  },
+  {
     // Daily re-read of TMDB pre-release statuses whose date has passed
     // (src/lib/tmdb-refresh.ts). Deliberately NO outputMetric: the queue is
     // self-draining — once TMDB has caught up, "examined" sits near 0, which

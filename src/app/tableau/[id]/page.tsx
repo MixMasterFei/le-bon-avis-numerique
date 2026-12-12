@@ -4,6 +4,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { auth } from "@/lib/auth"
 import { canUseNlSearch } from "@/lib/nl-search/access"
+import { boardHeaderFor, NEUTRAL_BOARD_HEADING, redactPlanForRecipient } from "@/lib/nl-search/board-privacy"
 import { loadBoard, noteBoardView } from "@/lib/nl-search/boards"
 import {
   BADGES_PER_VOTER,
@@ -27,7 +28,10 @@ export async function generateMetadata({
   const board = await loadBoard(id)
   if (!board) return { title: "Tableau introuvable | Totem Avisé", robots: { index: false } }
 
-  const heading = board.title ?? `La sélection pour « ${board.query} »`
+  // PRIVACY: never the question or the private title here. Messaging apps
+  // fetch this signed out and show it in the link preview, and the owner
+  // forwards the very URL they are looking at (src/lib/nl-search/board-privacy.ts).
+  const heading = NEUTRAL_BOARD_HEADING
   return {
     title: `${heading} | Totem Avisé`,
     description:
@@ -59,9 +63,15 @@ export default async function TableauPage({ params }: { params: Promise<{ id: st
   // else we resolve as though signed out — no member names, no ages, no
   // per-child fit. A link forwarded to a class group must not disclose who
   // lives in the house that composed it.
+  //
+  // The same goes for the parent's words: a non-owner never receives the
+  // question or the private title, and section headings that repeat a name
+  // from the question are dropped (board-privacy.ts).
+  const header = boardHeaderFor(board, isOwner)
+  const plan = isOwner ? board.plan : redactPlanForRecipient(board.plan, board.query, board.intent.titre)
   const resolved = await resolveBoard({
     intent: board.intent,
-    plan: board.plan,
+    plan,
     query: board.query,
     userId: isOwner ? board.ownerId : null,
   })
@@ -100,8 +110,8 @@ export default async function TableauPage({ params }: { params: Promise<{ id: st
 
   return (
     <BoardView
-      title={board.title}
-      query={board.query}
+      title={header.title}
+      query={header.query}
       board={resolved}
       slots={slots}
       isOwner={isOwner}
