@@ -25,7 +25,10 @@ export async function getOrCreateConversation(params: ResolveConversationParams)
     if (existing) {
       const ownsAuth = userId && existing.userId === userId
       const ownsAnon = !userId && !existing.userId && existing.sessionId === sessionId
-      if (ownsAuth || ownsAnon) return existing
+      // An account-less thread past its retention window is never revived,
+      // even if the nightly sweep has not deleted it yet: it reads as gone.
+      const anonExpired = !existing.userId && existing.lastMessageAt < anonymousConversationCutoff()
+      if ((ownsAuth || ownsAnon) && !anonExpired) return existing
     }
   }
 
@@ -57,17 +60,25 @@ export function anonymousConversationCutoff(now: Date = new Date()): Date {
 }
 
 /**
- * Deletes account-less conversations past the retention window. Runs, fire
- * and forget, on about one conversation creation in 50 (same pattern as the
- * « Recherche magique » 90-day sweep); a missed sweep is caught by a later one.
- * Never throws.
+ * Deletes account-less conversations past the retention window and returns how
+ * many went. Throws on a database error — the nightly retention job
+ * (src/lib/retention-sweep.ts) is the guarantee and must see its failures.
+ */
+export async function deleteExpiredAnonymousConversations(now: Date = new Date()): Promise<number> {
+  const { count } = await prisma.totemConversation.deleteMany({
+    where: { userId: null, lastMessageAt: { lt: anonymousConversationCutoff(now) } },
+  })
+  return count
+}
+
+/**
+ * Opportunistic extra sweep on about one conversation creation in 50. The
+ * nightly retention job is what enforces the promise; this only shortens the
+ * wait between the two. Never throws.
  */
 export async function pruneAnonymousConversations(now: Date = new Date()): Promise<number> {
   try {
-    const { count } = await prisma.totemConversation.deleteMany({
-      where: { userId: null, lastMessageAt: { lt: anonymousConversationCutoff(now) } },
-    })
-    return count
+    return await deleteExpiredAnonymousConversations(now)
   } catch {
     return 0
   }
@@ -85,14 +96,24 @@ export interface RecordUserMessageParams {
 }
 
 export async function recordUserMessage(params: RecordUserMessageParams) {
-  return prisma.totemMessage.create({
-    data: {
-      conversationId: params.conversationId,
-      role: "user",
-      content: params.content,
-      ...(params.regenerate ? { finishReason: "regenerate" } : {}),
-    },
-  })
+  // The parent's message moves the conversation's clock too: retention runs
+  // « 12 mois après le dernier message », whoever wrote it — a turn the
+  // assistant failed to answer still counts.
+  const [message] = await prisma.$transaction([
+    prisma.totemMessage.create({
+      data: {
+        conversationId: params.conversationId,
+        role: "user",
+        content: params.content,
+        ...(params.regenerate ? { finishReason: "regenerate" } : {}),
+      },
+    }),
+    prisma.totemConversation.update({
+      where: { id: params.conversationId },
+      data: { lastMessageAt: new Date() },
+    }),
+  ])
+  return message
 }
 
 export interface RecordAssistantMessageParams {

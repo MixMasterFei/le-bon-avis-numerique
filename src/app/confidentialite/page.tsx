@@ -143,8 +143,10 @@ export default function ConfidentialitePage() {
               le nom de l&apos;assistant à l&apos;origine de la requête. Nos statistiques d&apos;usage comptent, par
               jour et par assistant, les appels de chaque outil et les fiches consultées, sans jamais le texte de
               la question. Pour éviter les abus, l&apos;adresse IP d&apos;où arrive la requête sert aussi à
-              compter le nombre de demandes par minute : ce compteur reste en mémoire une minute et
-              n&apos;est jamais enregistré. Comme pour toute visite du site, notre
+              compter les demandes sur une fenêtre d&apos;une minute. Ce compteur reste en mémoire vive : il
+              n&apos;est jamais écrit dans une base de données ni dans nos journaux, et il est effacé à la
+              demande suivante une fois la minute écoulée, ou à l&apos;arrêt du serveur. Les journaux de
+              connexion de l&apos;hébergeur sont un traitement distinct : comme pour toute visite du site, notre
               hébergeur conserve des journaux de connexion (adresse IP, date). Votre conversation avec
               l&apos;assistant relève de la politique de confidentialité de son éditeur : Totem Avisé n&apos;y a
               pas accès.
@@ -164,9 +166,10 @@ export default function ConfidentialitePage() {
 
             <h4 className="font-semibold mt-4">3.8 Tableaux partagés et votes</h4>
             <p>
-              Un tableau partagé conserve la sélection de titres et son titre, jamais les données de
-              votre famille : une personne qui ouvre le lien ne voit ni prénoms, ni âges, ni
-              préférences. Pour voter sur un tableau, un participant indique un prénom, visible par
+              Un tableau partagé enregistre votre recherche et la sélection de titres qui en découle.
+              Une personne qui ouvre le lien ne voit que la sélection : ni le texte de votre recherche,
+              ni le nom que vous avez donné au tableau, ni les données de votre famille (prénoms, âges,
+              préférences). L&apos;aperçu du lien affiché par une messagerie reste lui aussi neutre. Pour voter sur un tableau, un participant indique un prénom, visible par
               toutes les personnes qui ont le lien, et reçoit un cookie technique (« totem_votant »,
               12 mois) qui l&apos;identifie de façon anonyme pour ne compter son vote qu&apos;une fois.
               Aucun compte n&apos;est nécessaire.
@@ -394,7 +397,7 @@ export default function ConfidentialitePage() {
                   </tr>
                   <tr className="border-b">
                     <td className="py-2 pr-4">Tableaux partagés et votes</td>
-                    <td className="py-2">Lien de partage : 30 jours ; tableau enregistré : jusqu&apos;à sa suppression ; les votes suivent le tableau</td>
+                    <td className="py-2">Lien de partage : 30 jours, puis le tableau est supprimé ; tableau enregistré : jusqu&apos;à sa suppression ; les votes suivent le tableau</td>
                   </tr>
                   <tr className="border-b">
                     <td className="py-2 pr-4">Statistiques du connecteur pour assistants IA</td>
@@ -411,6 +414,10 @@ export default function ConfidentialitePage() {
                 </tbody>
               </table>
             </div>
+            <p className="mt-3 text-sm">
+              Les suppressions automatiques s&apos;exécutent chaque nuit : une donnée arrivée au terme de sa
+              durée de conservation est effacée au plus tard le lendemain.
+            </p>
           </CardContent>
         </Card>
 

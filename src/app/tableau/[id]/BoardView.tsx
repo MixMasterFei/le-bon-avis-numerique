@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { NEUTRAL_BOARD_HEADING } from "@/lib/nl-search/board-privacy"
 import { Sparkles } from "lucide-react"
 import type { ReactNode } from "react"
 import { FamilyFitProvider } from "@/components/home/FamilyFitProvider"
@@ -48,8 +49,10 @@ export function BoardView({
   isOwner,
   ballot,
 }: {
+  /** The owner's private title, or the neutral heading for anyone else. */
   title: string | null
-  query: string
+  /** The parent's question — owner only, null for everyone else (board-privacy.ts). */
+  query: string | null
   board: ResolvedBoard
   slots?: Record<number, ReactNode>
   isOwner: boolean
@@ -113,11 +116,14 @@ export function BoardView({
             className="mt-3 max-w-[24ch] text-[clamp(28px,4vw,46px)] font-bold leading-[1.06]"
             style={{ fontFamily: "var(--font-bricolage)", letterSpacing: "-0.02em", color: "var(--ink)" }}
           >
-            {title ?? (
-              <>
-                La sélection pour <Em tone="terra">« {query} »</Em>
-              </>
-            )}
+            {title ??
+              (query ? (
+                <>
+                  La sélection pour <Em tone="terra">« {query} »</Em>
+                </>
+              ) : (
+                NEUTRAL_BOARD_HEADING
+              ))}
           </h1>
 
           {title && query && (

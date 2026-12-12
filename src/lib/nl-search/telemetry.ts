@@ -18,7 +18,9 @@ const CACHE_TTL_DAYS = 7
 /** Raw query text can contain what people type about their children, so rows
  *  are not kept forever: pruned opportunistically past this age. Aggregate
  *  cost dashboards only ever look at recent windows. */
-const RETENTION_DAYS = 90
+/** Search history retention, privacy policy § 7. The nightly job enforces it. */
+export const NL_SEARCH_RETENTION_DAYS = 90
+const RETENTION_DAYS = NL_SEARCH_RETENTION_DAYS
 /** Roughly one prune per N writes — enough to keep the table bounded without
  *  adding a cron, cheap enough to ride on a request. */
 const PRUNE_EVERY = 50
@@ -80,7 +82,8 @@ export async function recordNlSearch(input: RecordNlSearchInput): Promise<void> 
     console.error("[nl-search] telemetry write failed:", error)
   }
 
-  // Fire-and-forget retention sweep: personal-ish text ages out by itself.
+  // Fire-and-forget extra sweep between two nightly retention runs
+  // (src/lib/retention-sweep.ts is the guarantee).
   if (Math.floor(Math.random() * PRUNE_EVERY) === 0) {
     const cutoff = new Date(Date.now() - RETENTION_DAYS * 24 * 60 * 60 * 1000)
     prisma.nlSearchQuery
@@ -89,6 +92,17 @@ export async function recordNlSearch(input: RecordNlSearchInput): Promise<void> 
         // A missed sweep is caught by a later one.
       })
   }
+}
+
+/**
+ * Deletes search rows older than the retention window and returns how many
+ * went. Throws on a database error — used by the nightly retention job
+ * (src/lib/retention-sweep.ts), which must see its failures.
+ */
+export async function deleteExpiredNlSearchQueries(now: Date = new Date()): Promise<number> {
+  const cutoff = new Date(now.getTime() - RETENTION_DAYS * 24 * 60 * 60 * 1000)
+  const { count } = await prisma.nlSearchQuery.deleteMany({ where: { createdAt: { lt: cutoff } } })
+  return count
 }
 
 /**
