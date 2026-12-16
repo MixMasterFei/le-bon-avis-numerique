@@ -22,6 +22,22 @@ how well it fits each child in the family.
 - A TP certification may never be more permissive than no certification (see `CLAUDE.md`).
 - Curated surfaces stay expert-only; provisional titles never lead a family rail.
 
+## Open work (2026-12-15) — gpt-6.1-terra in production: two-week review closed
+- Three read-only checks (5, 9 and 15 Dec 2026) of the nightly enrichment after the switch from
+  gpt-5-mini, on the fiches whose analysis changed since 5 Dec 14:00 UTC (≈ 60 fiches).
+- Model health: every `enrich` and `synopsis-audit` run on `gpt-6.1-terra`, **0 model failures**
+  (26 attempts 5–9 Dec, 48 attempts 9–15 Dec). The `enrich-deep` « partial » runs (2 of 3 items,
+  a refusal) are the separate GPT-4o deep pass, not this switch.
+- Ages against a verified official rating (CNC / Arcom codes on films and series, PEGI on games):
+  **none below it**; one 2+ bands above — Opération Kaboul, 16 vs CSA_12, violence 4/5 (the Kabul
+  evacuation), kept as defensible and put on Steph's review list. No « Tous publics » title rated
+  10 or more.
+- Parents' notes about the analysis itself (« provisoire », « estimé à partir du synopsis »,
+  « non vérifié »…): **0** in the whole window (140 notes 9–15 Dec), so the 5 Dec prompt rule +
+  `isSelfReferentialNote` guard hold.
+- Nothing to change. The calibration gaps measured offline (live-action adventure 12s rated 14,
+  sets A–E above) remain the open item; any further check needs a fresh set F.
+
 ## Open work (2026-11-28) — enrichment age calibration for gpt-6.1-terra
 - Why: gpt-6.1-terra (replacement of gpt-5-mini, shut down 11 Dec 2026) rated stricter than the
   catalogue (12/20 ages identical to stored on the 27 Nov comparison, 6 titles +2 years or more,
