@@ -117,6 +117,7 @@ on:
           - supervisor
           - debt-digest
           - retention-sweep
+          - indexnow
           - seo-striking-distance
           - revert-unreleased
           - game-guides-check
@@ -1040,6 +1041,35 @@ jobs:
             echo "::error::Cron supervisor failed with HTTP $http_code"
             exit 1
           fi
+          echo "::endgroup::"
+
+  # ── Daily: IndexNow (Bing & co.) ─────────────────────────────────
+  # Sends the fiches and blog articles that changed since the last send to
+  # the IndexNow engines (src/lib/indexnow.ts). In the supervisor's slot, after
+  # the night's import and enrichment, and WITHOUT the late-guard: the cursor
+  # only moves on a success, so a late run plus a re-dispatched one sends
+  # nothing twice that matters. Also runs on task=supervisor, the task the
+  # heartbeat re-dispatches when the 07:47 slot is missed.
+  indexnow:
+    name: IndexNow
+    runs-on: ubuntu-latest
+    environment: Production
+    timeout-minutes: 5
+    if: >-
+      github.event.schedule == '47 7 * * *' ||
+      github.event.inputs.task == 'indexnow' ||
+      github.event.inputs.task == 'supervisor' ||
+      github.event.inputs.task == 'all'
+    steps:
+      - name: Tell the IndexNow engines which pages changed
+        run: |
+          set -o pipefail
+          echo "::group::IndexNow"
+          # A refusal is already logged (error → failure email); failing the
+          # step as well makes it visible in the Actions tab.
+          curl -sSL --fail-with-body --max-time 90 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "$SITE_URL/api/cron/indexnow" | jq -c '{status, summary, fiches, articles, batches}'
           echo "::endgroup::"
 
   # ── Tuesday + Friday 05:00 UTC: Weekly dossier (long-read synthesis) ────────

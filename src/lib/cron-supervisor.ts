@@ -96,6 +96,20 @@ export const EXPECTED_TASKS: ExpectedTask[] = [
     },
   },
   {
+    // Daily IndexNow send (src/lib/indexnow.ts): tells Bing and the other
+    // IndexNow engines which fiches and articles changed since the last send.
+    // A missed day is caught up by the next run (the cursor only moves on a
+    // success), so re-running it is safe.
+    task: "indexnow",
+    staleAfterHours: 36,
+    activatedAt: "2026-12-17",
+    remediation: {
+      label: "Relance de l'envoi IndexNow",
+      method: "GET",
+      path: "/api/cron/indexnow",
+    },
+  },
+  {
     // Daily re-read of TMDB pre-release statuses whose date has passed
     // (src/lib/tmdb-refresh.ts). Deliberately NO outputMetric: the queue is
     // self-draining — once TMDB has caught up, "examined" sits near 0, which
