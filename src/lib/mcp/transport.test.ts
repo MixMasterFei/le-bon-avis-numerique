@@ -18,13 +18,16 @@ async function rpc(id: number, method: string, params: Record<string, unknown>, 
 describe("MCP Streamable HTTP contract", () => {
   it("initializes and advertises structured, read-only tools", async () => {
     const initialized = await rpc(1, "initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "test", version: "1" } })
-    expect(initialized.result.serverInfo).toMatchObject({ name: "totem-avise", title: "Totem Avisé", version: "1.2.0" })
+    expect(initialized.result.serverInfo).toMatchObject({ name: "totem-avise", title: "Totem Avisé", version: "1.2.1" })
     expect(initialized.result.serverInfo.icons[0].src).toMatch(/\/icon\.png$/)
     const listed = await rpc(2, "tools/list", {})
     expect(listed.result.tools).toHaveLength(3)
     for (const tool of listed.result.tools) {
       // Directory review: every tool has a title and the applicable hint.
       expect(tool.annotations.readOnlyHint).toBe(true)
+      // ChatGPT plugin review (6.3): the three hints are explicit booleans.
+      expect(tool.annotations.destructiveHint).toBe(false)
+      expect(tool.annotations.openWorldHint).toBe(false)
       expect(tool.title).toBeTruthy()
       expect(tool.annotations.title).toBeTruthy()
       expect(tool.name.length).toBeLessThanOrEqual(64)

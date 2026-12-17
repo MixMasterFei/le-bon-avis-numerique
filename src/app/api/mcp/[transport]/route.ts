@@ -25,7 +25,7 @@ const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://totemavise.com"
 export const SERVER_INFO: Implementation = {
   name: "totem-avise",
   title: "Totem Avisé",
-  version: "1.2.0",
+  version: "1.2.1",
   websiteUrl: SITE_URL,
   icons: [{ src: `${SITE_URL}/icon.png`, mimeType: "image/png", sizes: ["256x256"] }],
 }
@@ -56,8 +56,12 @@ function userAgentOf(extra: { requestInfo?: { headers?: Record<string, string | 
   return Array.isArray(ua) ? (ua[0] ?? null) : (ua ?? null)
 }
 
+// Every hint is an explicit boolean: the ChatGPT plugin review (guideline 6.3)
+// requires readOnlyHint, destructiveHint and openWorldHint to be set, not left
+// to their defaults. Pinned by transport.test.ts.
 const READ_ONLY = {
   readOnlyHint: true,
+  destructiveHint: false,
   idempotentHint: true,
   // Closed world: the tools consult Totem's own catalog, not the open web.
   openWorldHint: false,
