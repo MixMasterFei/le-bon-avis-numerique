@@ -47,9 +47,8 @@ describe("ChatGPT plugin package", () => {
       expect(ui[key]).toMatch(/^https:\/\/totemavise\.com(\/|$)/)
       expect(ui[key].length).toBeLessThanOrEqual(1024)
     }
-    // Pages that must exist in the app (the terms page is tracked separately:
-    // it is legal text and ships once Xavier has signed it off).
-    for (const key of ["supportURL", "privacyPolicyURL"]) {
+    // Every listing page must exist in the app.
+    for (const key of ["supportURL", "privacyPolicyURL", "termsOfServiceURL"]) {
       const path = new URL(ui[key]).pathname.slice(1)
       expect(existsSync(join(process.cwd(), "src/app", path, "page.tsx")), path).toBe(true)
     }

@@ -571,6 +571,6 @@ export const config = {
     // 17 897, /mentions-legales 7 500, /notre-methode 4 463, /cookies 2 841,
     // /objectif 2 752, /nos-valeurs 2 666 — all in a single 24 h window, on a
     // site taking roughly 63 human visits a day from search.
-    "/((?!_next/static|_next/image|favicon.ico|icon.png|confidentialite|mentions-legales|cookies|nos-valeurs|objectif|notre-methode|a-propos|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|woff|woff2|ttf|eot)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon.png|confidentialite|mentions-legales|conditions-utilisation|cookies|nos-valeurs|objectif|notre-methode|a-propos|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|woff|woff2|ttf|eot)$).*)",
   ],
 }

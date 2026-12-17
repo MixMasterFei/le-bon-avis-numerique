@@ -248,12 +248,14 @@ developers.openai.com/plugins/deploy/submission.
   et contrôles : c'est le cas depuis la version du 12 déc. 2026 (§ 3.6 pour le connecteur).
 
 **Ce qu'il reste, et qui le fait :**
-1. **Conditions d'utilisation (Xavier).** OpenAI exige une page de conditions ; le site n'en a
-   pas (les mentions légales n'en tiennent pas lieu). Le paquet pointe déjà vers
-   `https://totemavise.com/conditions-utilisation`. Je peux rédiger le brouillon ; il faut ta
-   relecture avant publication.
-2. **Vérification de l'organisation (Xavier).** platform.openai.com → Settings → Organization
-   → vérification « business » au nom de la société, pour publier sous « Totem Avisé ».
+1. **Conditions d'utilisation (Xavier).** OpenAI exige une page de conditions. Brouillon rédigé
+   le 17 déc. 2026 : `src/app/conditions-utilisation/page.tsx` (liée dans les pieds de page, le
+   plan du site et la case à cocher de l'inscription). Elle ne part en production qu'après ta
+   relecture.
+2. **Vérification de l'identité (Xavier).** platform.openai.com → Settings → Organization →
+   vérification. Tant que la société n'existe pas, l'éditeur est une personne physique
+   (`src/lib/legal-identity.ts`) : vérification individuelle, et l'annuaire affichera le nom
+   de cette identité. Une vérification « business » suppose la société immatriculée.
 3. **Rendre `/assistants-ia` public (Xavier)** : `AI_CONNECTORS_PAGE_PUBLIC=true` dans Vercel,
    pour que les relecteurs voient la documentation.
 4. **Déposer le ZIP (Xavier)** : Plugins → « Upload new or existing plugin » → identité

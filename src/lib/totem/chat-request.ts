@@ -154,6 +154,7 @@ const PAGE_ROOTS = new Set([
   "confidentialite",
   "cookies",
   "mentions-legales",
+  "conditions-utilisation",
   "steph",
   "connexion",
   "inscription",

@@ -279,8 +279,8 @@ export function ApercuInscription({ serifClass, callbackUrl: rawCallbackUrl }: {
                   />
                   <span style={{ color: p.ink2 }}>
                     J&apos;accepte les{" "}
-                    <Link href="/mentions-legales" className="underline" style={{ color: p.ink }}>
-                      mentions légales
+                    <Link href="/conditions-utilisation" className="underline" style={{ color: p.ink }}>
+                      conditions d&apos;utilisation
                     </Link>{" "}
                     et la{" "}
                     <Link href="/confidentialite" className="underline" style={{ color: p.ink }}>
