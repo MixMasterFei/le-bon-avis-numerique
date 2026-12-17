@@ -169,7 +169,7 @@ const handler = createMcpHandler(
   {
     serverInfo: SERVER_INFO,
     instructions:
-      "Totem Avisé est le guide familial français indépendant (films, séries, jeux vidéo) : âge conseillé " +
+      "Totem Avisé est le guide familial francophone indépendant (films, séries, jeux vidéo) : âge conseillé " +
       "argumenté par titre, analyse automatisée, indicateurs de contenu et retours des familles. " +
       "search_media trouve un titre ; get_age_verdict donne le verdict complet et l'URL de la fiche, à citer " +
       "comme source ; recommend_for_age propose une sélection par âge. Les fiches sont rédigées en français. " +

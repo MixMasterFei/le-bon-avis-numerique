@@ -146,7 +146,7 @@ export const GOOD_TO_KNOW = [
 export const REVIEWER_SECTION = {
   title: "For reviewers (English)",
   paragraphs: [
-    "Totem Avisé is an independent French family media guide: for each film, TV series and video game it " +
+    "Totem Avisé is an independent French-language family media guide: for each film, TV series and video game it " +
       "gives a recommended age with its reasoning, content scores and points of attention for parents.",
     `The connector is a public, read-only MCP server (streamable HTTP) at ${CONNECTOR_URL}. ` +
       "No authentication, no account, no personal data. It exposes three tools: search_media, " +

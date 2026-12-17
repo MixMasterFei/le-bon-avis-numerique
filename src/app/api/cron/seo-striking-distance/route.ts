@@ -4,6 +4,30 @@ import { logCronRun } from "@/lib/cron-log"
 import { runSeoStrikingDistance, toLoggedQueries } from "@/lib/seo-striking-distance"
 import { runSeoAutofix, synopsisModelAlertLine } from "@/lib/seo-autofix"
 import { sendSeoReport } from "@/lib/email"
+import { prisma } from "@/lib/prisma"
+import { withPrismaRetry } from "@/lib/prisma-retry"
+import { buildCountrySection, parseLoggedCountries, toLoggedCountries, type LoggedCountry } from "@/lib/gsc-countries"
+
+/** The previous run's per-country figures, for the « sem. préc. » trend. Never throws. */
+async function previousCountries(): Promise<LoggedCountry[] | null> {
+  try {
+    const rows = await withPrismaRetry(() =>
+      prisma.cronLog.findMany({
+        where: { task: "seo-striking-distance", status: { in: ["success", "partial"] } },
+        orderBy: { createdAt: "desc" },
+        take: 5,
+        select: { details: true },
+      })
+    )
+    for (const row of rows) {
+      const parsed = parseLoggedCountries((row.details as { countries?: unknown } | null)?.countries)
+      if (parsed) return parsed
+    }
+  } catch (error) {
+    console.warn("[seo-striking-distance] previous country figures unavailable:", error)
+  }
+  return null
+}
 
 // Write-side: the agent runs maillage + up to 3 sequential ~35s text-model
 // synopsis rewrites on top of the GSC pull, so the old 60s ceiling would time out.
@@ -74,6 +98,7 @@ export async function GET(req: NextRequest) {
     // rewrites « ai-failed » → "partial" + an alert line atop the email.
     const modelHealth = autofix.outcomes.synopsisModel
     const modelAlert = synopsisModelAlertLine(modelHealth)
+    const countrySection = buildCountrySection(result.countries, await previousCountries())
 
     let emailed = false
     if (result.strikingQueries.length > 0 || topTitles > 0 || forceEmail || modelAlert) {
@@ -87,7 +112,7 @@ export async function GET(req: NextRequest) {
             (top.set > 0 ? ` · ${top.set} titre(s) déjà bien placés` : "")
       await sendSeoReport({
         subject: `SEO — ${modelAlert ? "réécritures en échec · " : ""}${result.strikingQueries.length} opportunité(s) à portée de page 1${fixedNote}`,
-        report: (modelAlert ? `${modelAlert}\n\n` : "") + result.report + autofix.section,
+        report: (modelAlert ? `${modelAlert}\n\n` : "") + result.report + autofix.section + countrySection,
       })
       emailed = true
     }
@@ -114,6 +139,10 @@ export async function GET(req: NextRequest) {
         range: result.range,
         emailed,
         dryRun,
+        // « Par pays (francophonie) »: impressions and clicks per market over
+        // the same window, read back next week for the trend (null = the
+        // country query failed).
+        countries: result.countries ? toLoggedCountries(result.countries) : null,
         // The queries themselves (best opportunity first), so the weekly SEO
         // review can rank by impressions and follow a page week over week.
         topQueries: toLoggedQueries(result.actionableQueries),
