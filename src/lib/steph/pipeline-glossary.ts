@@ -306,6 +306,15 @@ export const PIPELINE_TASKS: PipelineTaskInfo[] = [
     staleAfterHours: 192,
     partialIsNormal: true,
   },
+  {
+    task: "indexnow",
+    label: "Signalement des pages modifiées à Bing",
+    family: "visibilite",
+    cadence: "Chaque matin, 7 h 47",
+    what: "Envoie à Bing (et aux autres moteurs du même protocole) la liste des fiches et articles créés ou modifiés depuis la veille.",
+    why: "Bing alimente aussi DuckDuckGo et d'autres assistants : une fiche signalée y est prise en compte en quelques heures au lieu de plusieurs semaines.",
+    staleAfterHours: 36,
+  },
 
   // ── Servir les familles ───────────────────────────────────────────
   {
