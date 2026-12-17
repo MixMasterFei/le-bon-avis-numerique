@@ -42,13 +42,17 @@ consent, unlike the audience tools, so the totals are complete.
    content « in connection with » an AI application, require the TMDB logo and the
    notice « This website uses TMDB and the TMDB APIs but is not endorsed,
    certified, or otherwise approved by TMDB. », and limit caching to 6 months.
-   Streaming availability from TMDB must be credited to JustWatch. No public page
-   shows the logo, the notice or the JustWatch credit today, and the repo records
-   no agreement with TMDB. This is not francophone-specific, but every item
-   below that leans on TMDB (Québec titles, per-country streaming) deepens the
-   dependency, so it comes first: ask TMDB for a commercial agreement and add the
-   attribution (an exception to the « no third-party names » rule, like
-   `/assistants-ia`).
+   Streaming availability from TMDB must be credited to JustWatch. The repo
+   records no agreement with TMDB. This is not francophone-specific, but every
+   item below that leans on TMDB (Québec titles, per-country streaming) deepens
+   the dependency, so it comes first.
+   - **Attribution: done (17 Dec 2026, approved by Xavier).** Logo and notice in
+     the « Crédits » section of `/a-propos`, French notice in the footer of every
+     page (`src/lib/tmdb-credit.ts`).
+   - **JustWatch: not credited, Xavier's decision (17 Dec 2026).** TMDB's docs
+     say they revoke API access over it; the risk is accepted.
+   - **Commercial agreement: not asked yet.** Xavier isn't ready to pay; asking
+     commits to nothing, so write when he decides to.
 2. **Québec layer (decision: Xavier — new table + one-off import).** Source: the
    MCC's open dataset « Classement des long-métrages diffusés sur le territoire
    québécois » on Données Québec, **CC0** (public domain), 29,348 films, decisions

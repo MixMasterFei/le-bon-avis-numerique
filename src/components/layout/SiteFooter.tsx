@@ -2,6 +2,7 @@ import Link from "next/link"
 import Image from "next/image"
 import { isChristmasSeason } from "@/lib/seasonal"
 import { NOEL_HUB_PATH } from "@/lib/noel/pages"
+import { CREDITS_HREF, TMDB_NOTICE_FR } from "@/lib/tmdb-credit"
 
 // "Livres" removed — books aren't part of the offering (catalog is
 // films / séries / jeux). "Mangas" intentionally omitted — admin-only
@@ -163,6 +164,19 @@ export function SiteFooter({ showBlog = false }: { showBlog?: boolean }) {
             </Link>
           </div>
         </div>
+        {/* TMDB credit required by its API terms (src/lib/tmdb-credit.ts). */}
+        <p
+          className="container mx-auto px-4 md:px-8 pb-5 -mt-2 text-xs text-center sm:text-left"
+          style={{ color: "rgba(244,239,228,0.50)" }}
+        >
+          {TMDB_NOTICE_FR}{" "}
+          <Link
+            href={CREDITS_HREF}
+            className="underline underline-offset-2 hover:opacity-100"
+          >
+            Crédits
+          </Link>
+        </p>
       </div>
     </footer>
   )
