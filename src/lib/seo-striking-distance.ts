@@ -5,6 +5,7 @@
 // cheapest wins — you're already shown, you're just not clicked yet.
 
 import { querySearchAnalytics, gscDateRange, isGscConfigured, type GscRow } from "./gsc"
+import { summarizeCountries, type CountrySummary } from "./gsc-countries"
 import { withVerdict } from "./agent-verdict"
 import { isJunkQuery, isOffTopicQuery, splitOffTopicQueries, type OffTopicExclusion } from "./seo-autofix"
 
@@ -44,6 +45,12 @@ export interface SeoStrikingResult {
    * only (seo-autofix.ts, runTopPositionTitles).
    */
   topPositionPages: TopPositionPage[]
+  /**
+   * Impressions and clicks per country over the same window (17 Dec 2026,
+   * francophone plan). null when the country query failed: informational,
+   * it never fails the run.
+   */
+  countries: CountrySummary | null
   report: string
 }
 
@@ -251,6 +258,7 @@ export async function runSeoStrikingDistance(opts: { minImpressions?: number } =
       totalImpressionsAtStake: 0,
       offTopicExcluded: [],
       topPositionPages: [],
+      countries: null,
       report: "GSC non configuré (variables d'environnement OAuth manquantes).",
     }
   }
@@ -286,6 +294,21 @@ export async function runSeoStrikingDistance(opts: { minImpressions?: number } =
 
   const totalImpressionsAtStake = striking.reduce((sum, q) => sum + q.impressions, 0)
 
+  // Same window, country dimension only: complete totals (no anonymised-query
+  // loss), so the francophone markets can be followed week over week.
+  let countries: CountrySummary | null = null
+  try {
+    const countryRows = await querySearchAnalytics({
+      startDate: range.startDate,
+      endDate: range.endDate,
+      dimensions: ["country"],
+      rowLimit: 300,
+    })
+    countries = summarizeCountries(countryRows)
+  } catch (error) {
+    console.warn("[seo-striking-distance] country breakdown failed:", error)
+  }
+
   return {
     configured: true,
     range,
@@ -295,6 +318,7 @@ export async function runSeoStrikingDistance(opts: { minImpressions?: number } =
     totalImpressionsAtStake,
     offTopicExcluded,
     topPositionPages: selectTopPositionPages(rows),
+    countries,
     report: buildReport(striking, range, totalImpressionsAtStake, offTopicExcluded),
   }
 }

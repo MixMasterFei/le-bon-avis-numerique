@@ -8,7 +8,7 @@ export const metadata = {
   // recommended) to give Google more signal in search results.
   title: "À propos de Totem Avisé — Guide média famille indépendant",
   description:
-    "Totem Avisé aide les familles françaises à trouver les films, séries et jeux adaptés à chaque membre de la famille.",
+    "Totem Avisé aide les familles francophones à trouver les films, séries et jeux adaptés à chaque membre de la famille.",
   // Override the root layout's canonical "/" so this page isn't
   // merged with the homepage in Google's index.
   alternates: { canonical: "/a-propos" },

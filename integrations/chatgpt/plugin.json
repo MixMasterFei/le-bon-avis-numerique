@@ -2,20 +2,20 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "totem-avise",
   "version": "1.0.0",
-  "description": "Age guidance for films, TV series and video games from Totem Avisé, the independent French family media guide.",
+  "description": "Age guidance for films, TV series and video games from Totem Avisé, the independent French-language family media guide.",
   "author": {
     "name": "Totem Avisé",
     "email": "contact@totemavise.com",
     "url": "https://totemavise.com"
   },
   "homepage": "https://totemavise.com",
-  "keywords": ["parents", "family", "age rating", "films", "series", "video games", "PEGI", "France"],
+  "keywords": ["parents", "family", "age rating", "films", "series", "video games", "PEGI", "France", "French", "francophone"],
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "Totem Avisé",
         "shortDescription": "Age guidance for parents",
-        "longDescription": "Totem Avisé is an independent French guide that helps parents choose films, TV series and video games for their children.\n\nAsk whether a title suits a child and at what age: Totem Avisé returns its recommended age, seven content scores (violence, sex and nudity, language, substances, consumerism, positive messages, role models), points parents should know, the reasoning behind the age, and a link to the full page on totemavise.com. It can also suggest titles suited to a given age, from 3 to 16.\n\nWho it is for: parents and caregivers. It is not designed to be used by children.\n\nLimitations: the catalogue and the analyses are written in French. The recommended age is general guidance, not a judgement about a specific child, and it does not replace the official ratings (CNC, PEGI). Some recent or upcoming titles only carry a provisional estimate, which the answer says. The plugin is read-only: it needs no account and stores no personal data, and the text of your question is never kept.",
+        "longDescription": "Totem Avisé is an independent French-language guide that helps parents choose films, TV series and video games for their children.\n\nAsk whether a title suits a child and at what age: Totem Avisé returns its recommended age, seven content scores (violence, sex and nudity, language, substances, consumerism, positive messages, role models), points parents should know, the reasoning behind the age, and a link to the full page on totemavise.com. It can also suggest titles suited to a given age, from 3 to 16.\n\nWho it is for: parents and caregivers. It is not designed to be used by children.\n\nLimitations: the catalogue and the analyses are written in French. The recommended age is general guidance, not a judgement about a specific child, and it does not replace the official ratings of your country (in France: CNC at the cinema, Arcom on television; PEGI for games). Some recent or upcoming titles only carry a provisional estimate, which the answer says. The plugin is read-only: it needs no account and stores no personal data, and the text of your question is never kept.",
         "developerName": "Totem Avisé",
         "category": "Entertainment",
         "capabilities": ["Find a film, series or game", "Give the recommended age and content scores", "Suggest titles for a child's age"],
@@ -84,12 +84,12 @@
         "commerce_description": "Totem Avisé does not sell products or process payments."
       },
       "publication": {
-        "countries": ["FR", "BE", "CH", "LU", "MC"],
+        "countries": ["FR", "BE", "CH", "LU", "MC", "CA"],
         "release_notes": "First release: title search, age verdict with content scores, and suggestions by age, read-only and without an account.",
         "translations": {
           "fr-FR": {
             "subtitle": "Le bon âge, film par film",
-            "description": "Totem Avisé est un guide français indépendant qui aide les parents à choisir les films, séries et jeux vidéo de leurs enfants.\n\nDemandez si un titre convient à un enfant, et à partir de quel âge : Totem Avisé donne son âge conseillé, sept scores de contenu (violence, sexualité et nudité, langage, substances, consumérisme, messages positifs, modèles), les points à connaître pour les parents, le raisonnement derrière l'âge et un lien vers la fiche complète sur totemavise.com. Il propose aussi des titres adaptés à un âge donné, de 3 à 16 ans.\n\nPour qui : les parents et les adultes qui s'occupent d'enfants. Il n'est pas conçu pour être utilisé par des enfants.\n\nLimites : l'âge conseillé est un repère général, pas un avis sur un enfant précis, et il ne remplace pas les classifications officielles (CNC, PEGI). Certains titres récents ou à venir n'ont qu'une estimation provisoire, ce que la réponse précise. Le connecteur est en lecture seule : il ne demande pas de compte, ne conserve aucune donnée personnelle et ne garde jamais le texte de votre question."
+            "description": "Totem Avisé est un guide francophone indépendant qui aide les parents à choisir les films, séries et jeux vidéo de leurs enfants.\n\nDemandez si un titre convient à un enfant, et à partir de quel âge : Totem Avisé donne son âge conseillé, sept scores de contenu (violence, sexualité et nudité, langage, substances, consumérisme, messages positifs, modèles), les points à connaître pour les parents, le raisonnement derrière l'âge et un lien vers la fiche complète sur totemavise.com. Il propose aussi des titres adaptés à un âge donné, de 3 à 16 ans.\n\nPour qui : les parents et les adultes qui s'occupent d'enfants. Il n'est pas conçu pour être utilisé par des enfants.\n\nLimites : l'âge conseillé est un repère général, pas un avis sur un enfant précis, et il ne remplace pas les classifications officielles de votre pays (en France : le CNC au cinéma, l'Arcom à la télévision ; PEGI pour les jeux). Certains titres récents ou à venir n'ont qu'une estimation provisoire, ce que la réponse précise. Le connecteur est en lecture seule : il ne demande pas de compte, ne conserve aucune donnée personnelle et ne garde jamais le texte de votre question."
           }
         }
       }

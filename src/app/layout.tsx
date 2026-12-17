@@ -145,7 +145,7 @@ export default async function RootLayout({
               name: "Totem Avisé",
               url: "https://totemavise.com",
               logo: "https://totemavise.com/icon.png",
-              description: "Moteur de recommandation de films, séries et jeux pour les familles françaises. Recommandations personnalisées par âge, goûts et sensibilités.",
+              description: "Moteur de recommandation de films, séries et jeux pour les familles francophones. Recommandations personnalisées par âge, goûts et sensibilités.",
               contactPoint: {
                 "@type": "ContactPoint",
                 email: "contact@totemavise.com",
@@ -164,8 +164,8 @@ export default async function RootLayout({
               name: "Totem Avisé",
               alternateName: "Totem Avise",
               url: "https://totemavise.com",
-              inLanguage: "fr-FR",
-              description: "Recommandations de films, séries et jeux pour les familles françaises.",
+              inLanguage: "fr",
+              description: "Recommandations de films, séries et jeux pour les familles francophones.",
               publisher: { "@type": "Organization", name: "Totem Avisé" },
               potentialAction: {
                 "@type": "SearchAction",

@@ -31,6 +31,13 @@ release, and report back in plain words. The Director does not build features it
 ## Status table (format)
 | Agent | Mission | State | Next step | Needs Xavier? |
 
+## Open work (2026-12-17)
+- Francophone plan: [../roadmap/francophonie.md](../roadmap/francophonie.md).
+  Waiting on Xavier: the TMDB terms (commercial agreement + attribution), then
+  the Québec layer (new table + one-off import of the MCC's CC0 dataset).
+- ChatGPT plugin submission and the Le Chat test wait on Xavier's steps in
+  [connector-listing.md](connector-listing.md) § 7.
+
 ## Open work (2026-11-06)
 - Release of #103, #106, #104, #105 + the three age branches, prepared on
   `claude/zealous-thompson-km1k84`.
