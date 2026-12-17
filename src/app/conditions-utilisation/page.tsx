@@ -13,7 +13,7 @@ import { LEGAL_IDENTITY, publisherLabel } from "@/lib/legal-identity"
 export const LAST_UPDATE = "17 décembre 2026"
 
 export const metadata = {
-  title: "Conditions d'utilisation — Totem Avisé",
+  title: "Conditions d'utilisation",
   description:
     "Conditions d'utilisation de Totem Avisé : accès au site, compte, avis et contributions, fonctions d'intelligence artificielle, connecteur pour assistants, responsabilité.",
   alternates: { canonical: "/conditions-utilisation" },
