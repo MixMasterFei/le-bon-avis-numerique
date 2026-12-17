@@ -150,6 +150,10 @@ export function SiteFooter({ showBlog = false }: { showBlog?: boolean }) {
               Mentions légales
             </Link>
             <span style={{ color: "rgba(244,239,228,0.30)" }}>·</span>
+            <Link href="/conditions-utilisation" className="hover:opacity-100">
+              Conditions d&apos;utilisation
+            </Link>
+            <span style={{ color: "rgba(244,239,228,0.30)" }}>·</span>
             <Link href="/confidentialite" className="hover:opacity-100">
               Confidentialité
             </Link>
