@@ -63,3 +63,6 @@ next-env.d.ts
 # local-only dev scripts (machine-specific paths)
 /test-screenshots.py
 .env*.local
+
+# ChatGPT plugin ZIP (scripts/build-chatgpt-plugin.sh)
+/dist

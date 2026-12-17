@@ -31,7 +31,7 @@ Serveur : `https://totemavise.com/api/mcp/mcp` (streamable HTTP), trois outils, 
 | API propre, même domaine que le service | ✅ totemavise.com | ✅ |
 | Politique de confidentialité | ⚠️ existe, mais ne parle pas du connecteur | ✅ section 3.6 ajoutée (à relire, voir plus bas) |
 | Documentation publique d'installation | ❌ aucune page | ✅ `/assistants-ia`, construite mais **fermée** tant que tu n'as pas donné ton accord (voir § 4) |
-| Fiche d'identité du serveur | nom technique `totem-avise` seulement | ✅ titre affiché « Totem Avisé », site, icône 256×256, version 1.2.0 |
+| Fiche d'identité du serveur | nom technique `totem-avise` seulement | ✅ titre affiché « Totem Avisé », site, icône 256×256, version 1.2.1 |
 
 **Non fait, à décider (plus gros) :**
 
@@ -187,6 +187,14 @@ comme connecteur personnalisé. Pouvoir montrer qu'il est utilisé ainsi renforc
 *Avant l'envoi :* vérifier soi-même que l'ajout dans Le Chat fonctionne, puisque le courriel
 l'affirme, et que la page de documentation est publique.
 
+**Tester l'ajout dans Le Chat (5 min, compte administrateur, vérifié dans la doc Mistral le 17 déc. 2026) :**
+Connecteurs → « + Add Connector » → onglet « Custom MCP Connector » → nom `totem-avise`
+(sans espace) → URL `https://totemavise.com/api/mcp/mcp`. La doc ne dit pas si le formulaire
+accepte un serveur sans authentification : si une méthode est exigée, choisir « aucune »
+quand elle est proposée et me dire ce que le formulaire affiche. Puis poser dans une
+conversation : « À partir de quel âge peut-on regarder Le Roi lion ? ». La réponse doit citer
+la fiche totemavise.com. Le compteur `ai_bot_hits` montrera alors une ligne `MistralAI-User`.
+
 ---
 
 ## 6. Mesurer si le référencement rapporte
@@ -206,3 +214,62 @@ L'écriture se fait après la réponse et ne peut pas faire échouer un appel (`
 Pour lire : `npx tsx scripts/check-ai-bots.ts 30` (bloc « AI connector (MCP) » : appels par
 outil, par assistant, fiches les plus consultées). Comparer avant et après chaque référencement :
 la ligne de l'assistant concerné doit monter.
+
+---
+
+## 7. ChatGPT : le paquet de soumission (17 déc. 2026)
+
+OpenAI appelle désormais ces intégrations des « plugins » (ChatGPT et Codex). Le dépôt se fait
+par un ZIP dans le tableau de bord développeur, puis une revue humaine. Règles lues le
+17 déc. 2026 : developers.openai.com/plugins/plugin-guidelines et
+developers.openai.com/plugins/deploy/submission.
+
+**Ce qui est prêt dans le dépôt :**
+- `integrations/chatgpt/` : `plugin.json` (fiche en anglais + traduction fr-FR, 5 cas de test
+  positifs et 3 négatifs, pays FR, BE, CH, LU, MC), `mcp.json` (serveur public, `auth: none`),
+  `assets/logo.png` (256×256). Un test (`src/lib/__tests__/chatgpt-plugin-package.test.ts`)
+  vérifie les limites de longueur, les URL et que les outils cités existent sur le serveur.
+- `bash scripts/build-chatgpt-plugin.sh` → `dist/totem-avise-chatgpt.zip`, le fichier à déposer.
+- Les trois outils déclarent explicitement `readOnlyHint: true`, `destructiveHint: false`,
+  `openWorldHint: false` (règle 6.3), serveur en version 1.2.1.
+- `/.well-known/openai-apps-challenge` : renvoie le jeton de vérification du domaine, lu dans la
+  variable Vercel `OPENAI_APPS_CHALLENGE` (404 tant qu'elle est vide).
+
+**Points des règles qui nous concernent :**
+- 3.2 : un plugin ne doit pas viser les moins de 13 ans. La fiche dit « pour les parents et les
+  adultes qui s'occupent d'enfants, pas conçu pour être utilisé par des enfants ». Ne pas
+  changer cette phrase.
+- 1.3 : pas de prix, d'offre gratuite ni de comparaison dans le nom et les descriptions
+  (vérifié par le test). Les sorties des outils mentionnent le compte famille gratuit avec un
+  lien : c'est une information liée à la question (le score par enfant), mais un relecteur
+  pourrait y voir une redirection (règle 3.3a). Si la revue le signale, on retire le lien des
+  réponses MCP seulement.
+- 4.1 : la politique de confidentialité doit couvrir données, finalités, destinataires, durées
+  et contrôles : c'est le cas depuis la version du 12 déc. 2026 (§ 3.6 pour le connecteur).
+
+**Ce qu'il reste, et qui le fait :**
+1. **Conditions d'utilisation (Xavier).** OpenAI exige une page de conditions ; le site n'en a
+   pas (les mentions légales n'en tiennent pas lieu). Le paquet pointe déjà vers
+   `https://totemavise.com/conditions-utilisation`. Je peux rédiger le brouillon ; il faut ta
+   relecture avant publication.
+2. **Vérification de l'organisation (Xavier).** platform.openai.com → Settings → Organization
+   → vérification « business » au nom de la société, pour publier sous « Totem Avisé ».
+3. **Rendre `/assistants-ia` public (Xavier)** : `AI_CONNECTORS_PAGE_PUBLIC=true` dans Vercel,
+   pour que les relecteurs voient la documentation.
+4. **Déposer le ZIP (Xavier)** : Plugins → « Upload new or existing plugin » → identité
+   vérifiée → ZIP. Corriger les remarques automatiques (« Copy issues » : envoie-les-moi).
+5. **Connecter le serveur (Xavier, puis moi)** : MCPs → Connect. Le portail affiche un jeton :
+   le mettre dans la variable Vercel `OPENAI_APPS_CHALLENGE` (production), redéployer, puis
+   valider. Vérification : `https://totemavise.com/.well-known/openai-apps-challenge` doit
+   afficher le jeton seul.
+6. **Vidéo de démonstration (Xavier)** : obligatoire pour la revue. Filmer les 5 cas positifs
+   dans ChatGPT (mode développeur, connecteur ajouté par son URL), mettre la vidéo en lien non
+   répertorié et coller l'URL dans « Review details ».
+7. **Soumettre** : « Submit for review », attestations, suivi par courriel.
+
+**Catégorie :** « Entertainment » dans le paquet ; à confirmer dans la liste du tableau de bord
+(« Lifestyle » ou « Education » si elles existent et conviennent mieux).
+
+**Après publication :** OpenAI rescanne le serveur chaque jour ; une modification des outils
+passe par des contrôles automatiques, sans nouveau ZIP. Une modification de la fiche (texte,
+cas de test, icône) demande un nouveau ZIP avec `version` augmentée.
