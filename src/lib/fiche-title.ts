@@ -22,6 +22,7 @@
  */
 
 import { ageInlineLabel, ageSentenceLabel, isKnownAge } from "@/lib/age-label"
+import { isUnreleased } from "@/lib/release-status"
 import { workNameKey } from "@/lib/work-name"
 import { capitalizeFr, UNNAMED_SIGNAL_SENTENCE, unnamedSignalSentence, type FicheReasons } from "@/lib/fiche-reasons"
 
@@ -49,8 +50,15 @@ export function buildFicheTitle({ title, age, provisional }: FicheTitleInput): s
   // the two short canonical « âge » tails (4 Dec 2026): « Twilight,
   // chapitre 1 : Fascination — âge dès 13 ans » keeps the token every
   // click-earning query carries, where « — Dès 13 ans » dropped it.
+  // An estimate keeps the « âge » token too (18 Dec 2026, Growth Scout P1):
+  // « Avengers: Doomsday — âge : dès 12 ans (à confirmer) » — always with
+  // « (à confirmer) », which no variant may drop.
   const variants = provisional
-    ? [` — À partir de quel âge ? ${ans} (à confirmer)`, ` — ${ans} (à confirmer)`]
+    ? [
+        ` — À partir de quel âge ? ${ans} (à confirmer)`,
+        ...canonicalSeoTitleTails(age).slice(1).map((tail) => `${tail} (à confirmer)`),
+        ` — ${ans} (à confirmer)`,
+      ]
     : [` — À partir de quel âge ? ${ans}`, ` — Quel âge ? ${ans}`, ...canonicalSeoTitleTails(age).slice(1), ` — ${ans}`]
 
   for (const suffix of variants) {
@@ -84,6 +92,27 @@ export function seoTitleMatchesAge(
   // « Tous publics » is an age claim too: only a TP fiche may carry it.
   if (/tous publics/i.test(seoTitle)) return age === 0
   return true
+}
+
+/**
+ * May the render path use this stored `seoTitle` override? It must agree with
+ * the current age (`seoTitleMatchesAge`) and, while the age is only an
+ * estimate (provisional / pre-release), say so: the SEO agent writes
+ * « Avengers: Doomsday — âge conseillé : dès 12 ans » on fiches that rank
+ * before their analysis exists, which read as a confirmed verdict in the SERP
+ * (18 Dec 2026, Growth Scout P1). Such an override waits for the analysis —
+ * `buildFicheTitle` serves « … — âge : dès 12 ans (à confirmer) » meanwhile —
+ * and applies by itself once the analysis keeps the same age.
+ */
+export function storedSeoTitleUsable(
+  seoTitle: string,
+  age: number | null | undefined,
+  provisional: boolean,
+): boolean {
+  if (!seoTitleMatchesAge(seoTitle, age)) return false
+  if (!provisional) return true
+  const claimsAge = /d[èe]s \d{1,2} ans/i.test(seoTitle) || /tous publics/i.test(seoTitle)
+  return !claimsAge || /à confirmer/i.test(seoTitle)
 }
 
 export interface CanonicalSeoTitleInput {
@@ -219,7 +248,7 @@ export interface FicheDescriptionInput extends FicheAgeInput {
    * description below.
    */
   analysis?: AnalysisReasons | null
-  /** Analysis-led only: open on « à partir de quel âge ? » (FICHE_DESCRIPTION_QUESTION). */
+  /** Analysis-led and estimate descriptions: open on « à partir de quel âge ? » (FICHE_DESCRIPTION_QUESTION). */
   question?: boolean
   /** Analysis-led only: another version of the work with a different age. */
   versionContrast?: VersionContrast | null
@@ -303,6 +332,48 @@ function analysisCandidates(head: string, analysis: AnalysisReasons): string[] {
   return candidates
 }
 
+/** Closing words of an estimate's description, before and after release. */
+export const PROVISIONAL_TAIL = "L'analyse détaillée pour les parents est en préparation."
+export const PRE_RELEASE_TAIL = "L'analyse détaillée pour les parents suivra la sortie."
+
+/**
+ * « Avengers: Doomsday (2026) : à partir de quel âge ? Âge estimé dès 12 ans,
+ * à confirmer. L'analyse détaillée pour les parents est en préparation. »
+ *
+ * The description of a fiche whose age is only an estimate (provisional or
+ * pre-release) — approved by Xavier on 18 Dec 2026 (Growth Scout P1). It used
+ * to be « Âge conseillé dès 12 ans (à confirmer) · Film de 2026 — » + a
+ * synopsis cut mid-sentence (« … pour la combattre. Le fil… »). The analysis
+ * follows the release (the enrichment gate waits for it), so a work not out
+ * yet says « suivra la sortie ». Without the question
+ * (FICHE_DESCRIPTION_QUESTION="false"): « … (2026) : âge estimé dès 12 ans,
+ * à confirmer. … ». Null when not even the bare estimate fits.
+ */
+export function buildProvisionalDescription({
+  title,
+  age,
+  releaseDate,
+  question = false,
+}: {
+  title: string
+  age: number
+  releaseDate?: string | Date | null
+  question?: boolean
+}): string | null {
+  const name = title.trim()
+  if (!name || !isKnownAge(age)) return null
+  const year = releaseYearOf(releaseDate)
+  const label = year ? `${name} (${year})` : name
+  const estimate = age === 0 ? "Estimé tous publics, à confirmer." : `Âge estimé dès ${age} ans, à confirmer.`
+  const tail = isUnreleased(releaseDate) ? PRE_RELEASE_TAIL : PROVISIONAL_TAIL
+
+  const heads = question
+    ? [`${label} : à partir de quel âge ? ${estimate}`]
+    : [`${label} : ${estimate.charAt(0).toLowerCase()}${estimate.slice(1)}`]
+  const candidates = heads.flatMap((head) => [`${head} ${tail}`, head])
+  return candidates.find((c) => c.length <= MAX_DESCRIPTION) ?? null
+}
+
 /** Age and year of another version of the same work, for the description. */
 export interface VersionContrast {
   age: number
@@ -382,6 +453,11 @@ export function buildFicheDescription({
   // Analysis-led when the analysis exists and the verdict is not an estimate.
   if (analysis && !provisional && isKnownAge(age) && title) {
     const described = buildAnalysisDescription({ title, age, releaseDate, analysis, question, versionContrast })
+    if (described) return described
+  }
+  // An estimate: the question and the estimate, no synopsis cut mid-sentence.
+  if (provisional && isKnownAge(age) && title) {
+    const described = buildProvisionalDescription({ title, age, releaseDate, question })
     if (described) return described
   }
 

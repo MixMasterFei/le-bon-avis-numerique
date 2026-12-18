@@ -230,7 +230,9 @@ describe("meta description from the analysis", () => {
     ).toBe("Bluey (2018) : conseillé pour tous publics. Aucun signal sensible majeur relevé. L'analyse pour les parents.")
   })
 
-  it("provisional or without analysis: the synopsis description, unchanged", () => {
+  // Provisional: the estimate description since 18 Dec 2026 (Growth Scout P1,
+  // src/lib/__tests__/fiche-provisional.test.ts) — never the analysis' reasons.
+  it("provisional: the estimate description; without analysis: the synopsis description", () => {
     const provisional = buildFicheDescription({
       title: "Beetlejuice",
       age: 10,
@@ -241,7 +243,7 @@ describe("meta description from the analysis", () => {
       analysis: buildFicheReasons(BEETLEJUICE),
     })
     expect(provisional).toBe(
-      "Âge conseillé dès 10 ans (à confirmer) · Film de 1988 — Deux fantômes cherchent à chasser les nouveaux occupants.",
+      "Beetlejuice (1988) : âge estimé dès 10 ans, à confirmer. L'analyse détaillée pour les parents est en préparation.",
     )
     const noAnalysis = buildFicheDescription({
       title: "Beetlejuice",

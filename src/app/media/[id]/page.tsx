@@ -4,7 +4,7 @@ export const revalidate = 3600
 import { frenchGenres } from "@/lib/genre-label"
 import { Suspense } from "react"
 import type { Metadata } from "next"
-import { buildFicheDescription, buildFicheTitle, ficheTypicalAgeRange, pickVersionContrast, seoTitleMatchesAge } from "@/lib/fiche-title"
+import { buildFicheDescription, buildFicheTitle, ficheTypicalAgeRange, pickVersionContrast, storedSeoTitleUsable } from "@/lib/fiche-title"
 import { getEditorialClusterEntries } from "@/lib/media-versions"
 import { isKnownAge } from "@/lib/age-label"
 import { buildFicheReasons } from "@/lib/fiche-reasons"
@@ -133,10 +133,12 @@ export async function generateMetadata({ params }: MediaPageProps): Promise<Meta
   // distance agent still wins where one exists — UNLESS the age it embeds no
   // longer matches the current verdict (seoTitleMatchesAge): a stale override
   // asserting "dès 6 ans" over an 8-ans fiche is self-healed back to the
-  // default here, whatever wrote it.
+  // default here, whatever wrote it. While the age is only an estimate, an
+  // override stating it without « à confirmer » waits for the analysis
+  // (storedSeoTitleUsable, 18 Dec 2026).
   const storedSeoTitle = media.seoTitle?.trim()
   const title =
-    (storedSeoTitle && seoTitleMatchesAge(storedSeoTitle, media.expertAgeRec)
+    (storedSeoTitle && storedSeoTitleUsable(storedSeoTitle, media.expertAgeRec, hide)
       ? storedSeoTitle
       : null) ||
     buildFicheTitle({
@@ -150,14 +152,16 @@ export async function generateMetadata({ params }: MediaPageProps): Promise<Meta
   // Verdict first (answers « [titre] à partir de quel âge » in the SERP), then
   // the analysis' own reasons — the same ones the FAQ answer gives
   // (src/lib/fiche-reasons.ts) — instead of a plot summary. Provisional /
-  // pre-release / never-analysed fiches keep the synopsis description.
+  // pre-release fiches say their age is an estimate (buildProvisionalDescription);
+  // never-analysed fiches without an age keep the synopsis description.
   const analysis =
     !hide && media.hasContentAnalysis ? buildFicheReasons({ type: media.type, contentMetrics: media.contentMetrics }) : null
   // Growth test approved by Xavier on 11 Dec 2026: the description echoes the
   // searcher's question (« à partir de quel âge ? ») and, when another version
   // of the same work has a different age (Scrooge 1951 dès 8 / 2026 dès 12),
   // says so. Kill switch: FICHE_DESCRIPTION_QUESTION="false" (the question
-  // only — the version contrast is a plain fact and stays).
+  // only — the version contrast is a plain fact and stays). Since 18 Dec 2026
+  // the same switch drives the question on estimate descriptions.
   const versionContrast =
     analysis && isKnownAge(media.expertAgeRec)
       ? pickVersionContrast(
