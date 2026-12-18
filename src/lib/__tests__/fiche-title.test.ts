@@ -56,7 +56,7 @@ describe("buildFicheTitle", () => {
   // 0 = « Tous publics », a real verdict — it used to be dropped as if unknown.
   it("puts « Tous publics » in the title for a TP fiche", () => {
     expect(buildFicheTitle({ title: "Roblox", age: 0 })).toBe("Roblox — À partir de quel âge ? Tous publics")
-    expect(buildFicheTitle({ title: "Roblox", age: 0, provisional: true })).toBe("Roblox — Tous publics (à confirmer)")
+    expect(buildFicheTitle({ title: "Roblox", age: 0, provisional: true })).toBe("Roblox — âge : tous publics (à confirmer)")
   })
 })
 

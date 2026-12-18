@@ -196,7 +196,7 @@ describe("an estimate (provisional) is never presented as fully evaluated", () =
     expect((await searchOf(tpEstimate)).text).toContain("· pour tous publics (estimation à confirmer)")
 
     // (The question variant doesn't fit the 52-char budget with « (à confirmer) ».)
-    expect(buildFicheTitle({ title: "Le Film", age: 0, provisional: true })).toBe("Le Film — Tous publics (à confirmer)")
+    expect(buildFicheTitle({ title: "Le Film", age: 0, provisional: true })).toBe("Le Film — âge : tous publics (à confirmer)")
     expect(ficheAgeLead({ age: 0, provisional: true })).toBe("Estimé tous publics (à confirmer)")
     expect(ficheOgVerdict({ age: 0, provisional: true })).toBe("Tous publics (à confirmer)")
     expect(ficheOgVerdict({ age: 10, provisional: true })).toBe("Dès 10 ans (à confirmer)")

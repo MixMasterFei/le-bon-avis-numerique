@@ -19,6 +19,25 @@ AI answer engines, social, newsletter.
   19 Nov 2026 run on. Rank and follow pages from there; compare a changed page across runs
   3–4 weeks apart, never one.
 
+## Open work (2026-12-18) — fiches à l'âge estimé (P1) ; P2 en janvier
+Weekly run of 18 Dec (SEO job ran 17 Dec, ~7 h late). Xavier approved P1 now and P2 after
+the 3–7 Jan read of the 11 Dec description test; P3 (« Vous cherchez Avengers: Doomsday ? »
+on Doomsday 2008) and P4 (56-character titles) dropped.
+- **P1, shipped**: fiches whose age is an estimate (provisional / pre-release — 57 provisional
+  on 18 Dec, 37 of them films not out yet) get « <Titre> (<année>) : à partir de quel âge ?
+  Âge estimé dès N ans, à confirmer. L'analyse détaillée pour les parents est en préparation. »
+  (« suivra la sortie » before the release date) instead of a synopsis cut mid-sentence, and a
+  `<title>` that always says « (à confirmer) » (« Avengers: Doomsday — âge : dès 12 ans (à
+  confirmer) »). The agent's override on such a fiche waits for the analysis
+  (`storedSeoTitleUsable`). Avengers: Doomsday itself leaves the estimate around 19–20 Dec;
+  the gain is on upcoming releases searched before they come out — no click estimate.
+- **P2, after the 7 Jan read**: a fiche with nothing flagged and positiveMessages / roleModels
+  ≥ 4 says « Aucun signal sensible majeur ; messages et modèles positifs. » (same threshold as
+  `unnamedSignalSentence`). Astérix : Le Royaume de Nubie (pos 7.1, 3,210 impr., 0.50 % CTR)
+  is the example. Waiting so the 11 Dec test reads clean; ship branch → PR → CI → merge.
+- **To read on 7–14 Jan**: the 11 Dec question test (analysis-led fiches only — estimate
+  fiches changed on 18 Dec, leave them out of the read) and the 10–11 Dec page changes.
+
 ## Open work (2026-12-04) — titres « âge », garde-fou synopsis, description, requêtes hors sujet
 Local branch (worktree), not pushed. The four proposals of the 4 Dec run, approved by
 Xavier the same day, are done:
