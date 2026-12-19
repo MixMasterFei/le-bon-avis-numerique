@@ -22,6 +22,35 @@ how well it fits each child in the family.
 - A TP certification may never be more permissive than no certification (see `CLAUDE.md`).
 - Curated surfaces stay expert-only; provisional titles never lead a family rail.
 
+## Open work (2026-12-19) — Québec ratings stricter than our age: 32 films to review
+- Context: 3,288 films now carry their official Québec rating (`media_regional_ratings`, migration
+  `sql/017`, shown as « Au Québec : … » on the fiche — `src/lib/regional-ratings.ts`). Québec's
+  scale is its own (Général / 13 / 16 / 18 ans et plus): it is **never** copied into
+  `expertAgeRec` and no age was changed. Xavier's OK is needed before any age moves.
+- Gaps worth a look, Québec much stricter than us (query re-run on 19 Dec 2026; « ours » =
+  `expert_age_rec`, all enriched):
+  - **Québec 18+, ours ≤ 14 (11):** La vie, l'amour, la mort (1969, 14) · Bof… Anatomie d'un
+    livreur (1971, 10) · Le désir et la volupté (1973, 14) · Vous intéressez-vous à la chose?
+    (1975, 10) · Gloria Mundi (1976, 14) · Casanova & Co. (1977, 10) · Collections privées (1979,
+    14) · Tendres cousines (1980, 14) · La Femme publique (1984, 14) · Une flamme dans mon cœur
+    (1987, 12) · Les Nerfs à vif (1991, 14).
+  - **Québec 16+, ours ≤ 12 (2):** Le party (1990, 12; violence, érotisme) · Novo (2002, 12).
+  - **Québec 13+, ours ≤ 10 (15):** La Mandarine (1972, 10) · Croc blanc (1973, 8) · Pour le
+    meilleur et pour le pire (1975, 10) · Mes chers amis (1975, 10) · Marie-poupée (1976, 10) ·
+    On est venu là pour s'éclater (1979, 8) · Escalier C (1985, 10) · Les Marmottes (1993, 8) ·
+    Le Libertin (2000, 10; érotisme) · La bouteille (2000, 10) · Le Retour de Roscoe Jenkins (2008,
+    10; langage vulgaire) · Babysitting (2014, 10) · Les démons (2015, 10) · Mémoires d'un
+    escargot (2024, 10) · Rosalie (2024, 10).
+  - **Québec Général + « déconseillé aux jeunes enfants », ours ≤ 6 (4):** Le Drôle de Noël de
+    Scrooge (2009, 6) · La Famille Addams (2019, 6) · Pinocchio (2019, 6) · Le Roi Singe (2023, 6).
+- Read first: the 1970s French sex comedies at 10 are the likeliest real misses (an analysis
+  that saw only a synopsis). Québec rated several of these decades ago; its « motifs de
+  classement » on each film's registry page (link on the fiche) say why.
+- The other way round is expected and not a gap: Québec « Général » vs ours ≥ 14 on 295 films
+  (its Général is broad, like the CNC's « Tous publics »).
+- Query: `media_regional_ratings` joined to `media_items`, conditions `rating = '18' and age <= 14`,
+  `'16' and <= 12`, `'13' and <= 10`, `'G' and 'DEC' = any(indications) and <= 6`.
+
 ## Open work (2026-12-15) — gpt-6.1-terra in production: two-week review closed
 - Three read-only checks (5, 9 and 15 Dec 2026) of the nightly enrichment after the switch from
   gpt-5-mini, on the fiches whose analysis changed since 5 Dec 14:00 UTC (≈ 60 fiches).

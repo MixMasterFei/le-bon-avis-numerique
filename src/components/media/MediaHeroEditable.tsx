@@ -45,6 +45,10 @@ interface MediaHeroEditableProps {
   ageRationale?: AgeRationale
   /** « Comment lire cet âge ? » article (film fiches, once it is published). */
   ageGuideHref?: string | null
+  /** Server-rendered line under the titles — the « Au Québec » rating
+   *  (QuebecRatingLine) on films that have one. Hidden while editing; when
+   *  set, the official-rating chip reads « classif. officielle en France ». */
+  regionalNote?: React.ReactNode
 }
 
 export function MediaHeroEditable({
@@ -63,6 +67,7 @@ export function MediaHeroEditable({
   isProvisional = false,
   ageRationale,
   ageGuideHref = null,
+  regionalNote = null,
 }: MediaHeroEditableProps) {
   const router = useRouter()
   // Admin status is resolved client-side so the fiche page can stay
@@ -187,10 +192,11 @@ export function MediaHeroEditable({
             </span>
           ))}
           {/* Only a CNC / PEGI code is « officielle »: a raw certification
-              copied at import (or none) shows no chip (@/lib/official-rating). */}
+              copied at import (or none) shows no chip (@/lib/official-rating).
+              Next to another region's rating (regionalNote), it names France. */}
           {officialLabel && (
             <span className={tagPill} style={tagStyle}>
-              {officialLabel} · classif. officielle
+              {officialLabel} · classif. officielle{regionalNote ? " en France" : ""}
             </span>
           )}
         </div>
@@ -218,6 +224,8 @@ export function MediaHeroEditable({
           {originalTitle}
         </p>
       )}
+
+      {!isEditing && regionalNote}
 
       {/* Meta Info */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-5 text-sm" style={{ color: WARM_INK2 }}>

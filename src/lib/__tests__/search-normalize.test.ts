@@ -131,6 +131,15 @@ describe("titleMatchTier (TS mirror of the SQL match + tiers)", () => {
     expect(titleMatchTier("Toy Story", null, "ysto")).toBeNull()
     expect(titleMatchTier("Pokémon", null, "kemo")).toBeNull()
   })
+
+  it("finds a film by its Québec title (media_regional_ratings, migration 017)", () => {
+    // Real rows: Inception is « Origine » in Québec, Vice-versa « Sens dessus dessous ».
+    expect(titleMatchTier("Inception", "Inception", "origine")).toBeNull()
+    expect(titleMatchTier("Inception", "Inception", "origine", "Origine")).toBe(0)
+    expect(titleMatchTier("Vice-versa", "Inside Out", "sens dessus dessous", "Sens dessus dessous")).toBe(0)
+    expect(titleMatchTier("Vice-versa 2", "Inside Out 2", "sens dessus dessous", "Sens dessus dessous 2")).toBe(1)
+    expect(titleMatchTier("Pulp Fiction", "Pulp Fiction", "pulpeuse", "Fiction pulpeuse")).toBe(2)
+  })
 })
 
 describe("wordStartPattern", () => {

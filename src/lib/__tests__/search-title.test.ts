@@ -74,6 +74,17 @@ describe("searchMediaIdsByTitle", () => {
     expect(raw.mock.calls[0][0]).toContain("type <> 'MANGA'")
   })
 
+  it("also matches the Québec title, without repeating a film", async () => {
+    raw.mockResolvedValue([])
+    await searchMediaIdsByTitle("origine")
+    const sql = raw.mock.calls[0][0] as string
+    // One QC row per film at most (unique media_id + region): the join cannot duplicate ids.
+    expect(sql).toContain("LEFT JOIN media_regional_ratings qc ON qc.media_id = media_items.id AND qc.region = 'QC'")
+    expect(sql).toContain("qc.local_title")
+    // `id` exists in both tables once joined.
+    expect(sql).toMatch(/SELECT media_items\.id\s/)
+  })
+
   it("falls back to a plain LIKE when the ranked query fails", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {})
     raw.mockRejectedValueOnce(new Error("regex unsupported")).mockResolvedValueOnce([{ id: "x" }])

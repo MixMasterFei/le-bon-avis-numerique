@@ -274,6 +274,7 @@ model MediaItem {
   recoClicks            RecoClick[]
   releaseAlerts         ReleaseAlert[]
   homepageSpotlight     HomepageSpotlight?
+  regionalRatings       MediaRegionalRating[]
 
   @@unique([tmdbId, type]) // tmdbId unique per type (TMDB has separate ID namespaces)
   @@index([type])
@@ -1512,4 +1513,37 @@ model HomepageSpotlight {
 
   @@index([expiresAt])
   @@map("homepage_spotlight")
+}
+
+/// Official ratings from other francophone regions (sql/017_media_regional_ratings.sql).
+/// Québec only today (region "QC", body "MCC"): the government's « Répertoire des
+/// films classés », open dataset (CC0), decisions up to 17 Feb 2025. One row per
+/// (title, region); never a French rating (that stays on MediaItem.officialRating)
+/// and never an age. Labels and display rules: src/lib/regional-ratings.ts.
+/// The DB also has a partial index on local_title (WHERE local_title IS NOT NULL),
+/// which Prisma cannot express: the schema does not declare it.
+model MediaRegionalRating {
+  id           String    @id @default(uuid())
+  mediaId      String    @map("media_id")
+  region       String
+  body         String
+  rating       String
+  indications  String[]  @default([])
+  /// The title used in that region, accents and capitals restored; null when
+  /// it is ours or a near variant.
+  localTitle   String?   @map("local_title")
+  /// The source's own spelling (upper case, no accents).
+  sourceTitle  String?   @map("source_title")
+  sourceId     String    @map("source_id")
+  sourceUrl    String?   @map("source_url")
+  decisionDate DateTime? @map("decision_date") @db.Date
+  dataset      String
+  matchMethod  String    @map("match_method")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  media MediaItem @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@unique([mediaId, region], map: "media_regional_ratings_media_region_key")
+  @@map("media_regional_ratings")
 }

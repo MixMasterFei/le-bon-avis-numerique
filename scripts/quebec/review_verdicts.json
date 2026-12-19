@@ -1,0 +1,16 @@
+{
+ "checked_on": "2026-12-19",
+ "checked_tiers": [
+  "review_director_differs",
+  "review_non_latin_title",
+  "review_no_director"
+ ],
+ "reject_by_id": {
+  "e77dcb81-5eb3-457c-805d-99a871888662": "Nouvelle génération (Next Gen, Netflix) ≠ Québec film by Évelyne Papatie",
+  "cb5a0bde-c0ac-42f1-8c27-c5746fa7e4e5": "Kaavalan (Tamil) ≠ Bodyguard (Hindi)",
+  "b592d007-58e2-491c-b333-e8bd18f4f930": "The Tiger Rising ≠ Ta'igara",
+  "b2cee1bf-9787-470b-a73b-1ca81a00b47c": "DAKAICHI ≠ One (Malayalam)",
+  "f2e55ab8-311c-47e8-a06b-c63e399e6810": "Malayalam film ≠ Game Changer (Telugu)",
+  "520eece7-82bf-479d-8c76-194e7ce6a7c4": "Respire (P. V. de Lestrade) ≠ Respire (Onur Karaman)"
+ }
+}

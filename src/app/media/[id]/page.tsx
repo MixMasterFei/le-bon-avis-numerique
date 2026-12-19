@@ -53,6 +53,8 @@ import { getDashboardMedia } from "@/lib/media-dashboard-data"
 import { buildAggregateRating } from "@/lib/aggregate-rating"
 import { mediaTypeLabels, formatDateFr } from "@/lib/utils"
 import { verifiedOfficialRatingLabel } from "@/lib/official-rating"
+import { ficheAlternateNames } from "@/lib/regional-ratings"
+import { QuebecRatingLine } from "@/components/media/QuebecRatingLine"
 import { notFound, permanentRedirect } from "next/navigation"
 import { parseMediaRouteId, toMediaRouteId } from "@/lib/media-route"
 import { buildQuickAnswer } from "@/lib/quick-answer"
@@ -265,6 +267,9 @@ function buildJsonLd(
   // Official rating for machines: CNC / PEGI codes only. A raw certification
   // copied at import (« 16 », « U », « NR ») is never published as one.
   const contentRating = verifiedOfficialRatingLabel(media.officialRating, media.type)
+  // Other names of the work: the original title and, on films, the Québec
+  // title (« Origine » for Inception) — so a search on either finds the fiche.
+  const alternateName = ficheAlternateNames(media.title, media.originalTitle, media.quebecRating?.title)
 
   // Main entity based on type
   let mainEntity: Record<string, unknown>
@@ -275,7 +280,7 @@ function buildJsonLd(
         "@context": "https://schema.org",
         "@type": "Movie",
         name: media.title,
-        ...(media.originalTitle && { alternateName: media.originalTitle }),
+        ...(alternateName && { alternateName }),
         description: media.synopsisFr || undefined,
         ...(media.posterUrl && media.posterUrl !== "/placeholder-poster.jpg" && { image: media.posterUrl }),
         url: pageUrl,
@@ -297,7 +302,7 @@ function buildJsonLd(
         "@context": "https://schema.org",
         "@type": "TVSeries",
         name: media.title,
-        ...(media.originalTitle && { alternateName: media.originalTitle }),
+        ...(alternateName && { alternateName }),
         description: media.synopsisFr || undefined,
         ...(media.posterUrl && media.posterUrl !== "/placeholder-poster.jpg" && { image: media.posterUrl }),
         url: pageUrl,
@@ -316,7 +321,7 @@ function buildJsonLd(
         "@context": "https://schema.org",
         "@type": "VideoGame",
         name: media.title,
-        ...(media.originalTitle && { alternateName: media.originalTitle }),
+        ...(alternateName && { alternateName }),
         description: media.synopsisFr || undefined,
         ...(media.posterUrl && media.posterUrl !== "/placeholder-poster.jpg" && { image: media.posterUrl }),
         url: pageUrl,
@@ -335,7 +340,7 @@ function buildJsonLd(
         "@context": "https://schema.org",
         "@type": "Book",
         name: media.title,
-        ...(media.originalTitle && { alternateName: media.originalTitle }),
+        ...(alternateName && { alternateName }),
         description: media.synopsisFr || undefined,
         ...(media.posterUrl && media.posterUrl !== "/placeholder-poster.jpg" && { image: media.posterUrl }),
         url: pageUrl,
@@ -657,6 +662,7 @@ export default async function MediaPage({ params }: MediaPageProps) {
               }
               guideKey={guideKey}
               ageGuideHref={ageGuideHref}
+              quebecRating={media.quebecRating ?? null}
               versionsBlock={
                 <Suspense fallback={null}>
                   <MediaVersions mediaId={dash.id} title={dash.title} variant="v3" className="mb-[13px]" />
@@ -809,6 +815,7 @@ export default async function MediaPage({ params }: MediaPageProps) {
                   isProvisional={media.isProvisional}
                   ageRationale={ageRationale}
                   ageGuideHref={ageGuideHref}
+                  regionalNote={media.quebecRating ? <QuebecRatingLine view={media.quebecRating} variant="classic" /> : null}
                 />
 
                 {/* Platforms for games */}

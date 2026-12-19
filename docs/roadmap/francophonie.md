@@ -33,6 +33,7 @@ consent, unlike the audience tools, so the totals are complete.
 | 17 Dec 2026 | Positioning « familles francophones » in the Organization / WebSite JSON-LD (WebSite `inLanguage: "fr"`), the about page, the MCP server instructions, the `/assistants-ia` reviewer text and the ChatGPT plugin (listed in Canada too; the limitation now says « the official ratings of your country »). |
 | 17 Dec 2026 | « Par pays » section in the weekly SEO report (above). |
 | 17 Dec 2026 | IndexNow (Bing, and through it DuckDuckGo and Copilot): changed fiches reach those engines the next morning. |
+| 19 Dec 2026 | Québec layer (approved by Xavier): table `media_regional_ratings` with the official Québec rating of 3,288 films (494 of our 500 most-voted) and 805 Québec titles. On the fiche « Au Québec : Origine · Général (déconseillé aux jeunes enfants) · classement officiel », linked to the film's page in the répertoire; the French chip then reads « classif. officielle en France ». The Québec title is searchable on the site and in the connector, and listed in the JSON-LD `alternateName`. 32 films where Québec is much stricter than our age went to the Age Keeper (no age changed). Refresh tools: `scripts/quebec/`. |
 
 ## Next, ranked by impact for the effort
 
@@ -53,30 +54,21 @@ consent, unlike the audience tools, so the totals are complete.
      say they revoke API access over it; the risk is accepted.
    - **Commercial agreement: not asked yet.** Xavier isn't ready to pay; asking
      commits to nothing, so write when he decides to.
-2. **Québec layer (decision: Xavier — new table + one-off import).** Source: the
-   MCC's open dataset « Classement des long-métrages diffusés sur le territoire
-   québécois » on Données Québec, **CC0** (public domain), 29,348 films, decisions
-   up to 17 Feb 2025 (the portal's « 2020 » coverage note is stale), ratings
-   G / 13 / 16 / 18 with the MCC's indications (ENF pour enfants, DEC déconseillé
-   aux jeunes enfants, VIO violence, HOR horreur, VUL langage vulgaire, ERO
-   érotisme, SEX sexualité explicite). Sample match against our catalogue
-   (title or original title + year ± 1, director surname to confirm):
-   **388 of our 400 most-voted films** are in it (378 confirmed by the
-   director), 169 of them under a different Québec title (« Origine », « La
-   Matrice », « Histoire de jouets », « Sens dessus dessous », « Les Incroyable »);
-   64 of 200 random long-tail films. Estimate for the catalogue: about 4,000 of
-   9,007 films, about 1,500 with their own Québec title.
-   Plan: table `media_regional_ratings` (media, region `QC`, local title,
-   rating, indications, body, source URL, decision date); a fiche line
-   « Au Québec : <titre> · 13 ans et plus (déconseillé aux jeunes enfants) »
-   naming the ministère de la Culture et des Communications; the Québec title in
-   title search and in the JSON-LD `alternateName`; the France chip reads
-   « classif. officielle en France » next to it. The dataset's titles are upper
-   case without accents (« DETESTABLE MOI »): display casing restored once, and
-   kept only when it spells exactly the same letters as the official title.
-   Films classified after 17 Feb 2025 are missing: ask the MCC
-   (cinema@mcc.gouv.qc.ca) for a refresh of the open dataset or permission to use
-   the répertoire, which is updated daily but states no reuse terms.
+2. **Québec layer: done on 19 Dec 2026 (see « Done »); what is left.**
+   - **Films classified after 17 Feb 2025 are missing** (the open dataset stops
+     there, so 2025–2026 releases have no Québec line). Ask the MCC
+     (cinema@mcc.gouv.qc.ca) for a refresh of the open dataset or permission to
+     use the répertoire, which is updated daily but states no reuse terms
+     (draft email: Director, for Xavier to send). Then re-run
+     `scripts/quebec/` (README) on the new file.
+   - **The 32 films where Québec is much stricter than our age** wait for the
+     Age Keeper's review (`docs/agents/age-keeper.md`, 19 Dec 2026); an age
+     changes only with Xavier's OK.
+   - Source and method, for the record: the MCC's open dataset « Classement des
+     long-métrages diffusés sur le territoire québécois » on Données Québec,
+     **CC0** (public domain), 29,348 films; a film matches on title or original
+     title, year ± 1 and the director's surname, and the 110 uncertain matches
+     were checked by hand (6 rejected).
 3. **Official ratings across the francophonie (decision: Xavier on naming the
    Belgian CSA).** One block « Classifications officielles » per fiche: France
    (CNC / Arcom), Belgium (BienVu — one national system since 1 Jan 2026: Tous,

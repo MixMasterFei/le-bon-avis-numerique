@@ -21,6 +21,8 @@ import type { DashboardMedia } from "@/lib/media-dashboard-data"
 import { frenchGenreLabel } from "@/lib/genre-label"
 import { aiWarningsState } from "@/lib/sensitive-warnings"
 import { verifiedOfficialRatingLabel } from "@/lib/official-rating"
+import type { QuebecRatingView } from "@/lib/regional-ratings"
+import { QuebecRatingLine } from "@/components/media/QuebecRatingLine"
 import { AgeAlternativesGames } from "@/components/media/AgeAlternativesGames"
 import { DashboardAgeRationale, DashboardPracticalSheet } from "./DashboardGamePilot"
 import { buildAgeRationale, buildPegiComparison } from "@/lib/age-rationale"
@@ -82,6 +84,7 @@ export function MediaDashboard({
   versionsBlock,
   blogLink,
   seasonalLink,
+  quebecRating = null,
 }: {
   media: DashboardMedia
   dbId: string
@@ -100,6 +103,8 @@ export function MediaDashboard({
   blogLink?: React.ReactNode
   /** In-season link card (e.g. « Noël en famille »), rendered under the similar titles — below the fold. */
   seasonalLink?: React.ReactNode
+  /** Official rating in Québec, under the meta line (films with a row only). @/lib/regional-ratings */
+  quebecRating?: QuebecRatingView | null
 }) {
   // 0 = « Tous publics » — a REAL verdict (CSA TP / CNC U), never « Non
   // évalué » (that reading is the Oak-Street bug, see @/lib/age-label).
@@ -204,13 +209,14 @@ export function MediaDashboard({
                   </Link>
                 ))}
                 {/* Only a CNC / PEGI code is « officielle »: a raw certification
-                    copied at import stays internal (@/lib/official-rating). */}
+                    copied at import stays internal (@/lib/official-rating).
+                    Next to the Québec rating, it names France. */}
                 {officialLabel && (
                   <span
                     className="rounded-full px-2 py-[3px] text-[10.5px] font-medium"
                     style={{ color: C.muted, background: C.page }}
                   >
-                    {officialLabel} · classif. officielle
+                    {officialLabel} · classif. officielle{quebecRating ? " en France" : ""}
                   </span>
                 )}
               </div>
@@ -225,6 +231,7 @@ export function MediaDashboard({
                   {metaLine(media)}
                 </div>
               )}
+              {quebecRating && <QuebecRatingLine view={quebecRating} variant="v3" />}
               {media.synopsisFr && (
                 <p
                   className="mt-2 max-w-2xl text-[12.5px] leading-[1.5] line-clamp-3"

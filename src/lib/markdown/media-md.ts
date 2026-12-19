@@ -7,6 +7,7 @@ import {
 } from "@/lib/media-route"
 import { buildQuickAnswer } from "@/lib/quick-answer"
 import { verifiedOfficialRatingLabel } from "@/lib/official-rating"
+import { quebecRatingMarkdownLine, type QuebecRatingView } from "@/lib/regional-ratings"
 import { buildAgeRationale } from "@/lib/age-rationale"
 import { ageInlineLabel, isKnownAge } from "@/lib/age-label"
 import { shouldHideContentAnalysis } from "@/lib/release-status"
@@ -36,6 +37,9 @@ export interface MediaMdInput {
   sensitiveWarningsAt?: Date | null
   topics: string[]
   genres?: string[]
+  /** Official rating in Québec (films with a row only) — its own line, never
+   *  mixed with the catalogue classification above it. @/lib/regional-ratings */
+  quebecRating?: QuebecRatingView | null
   contentMetrics: {
     violence: number
     sexNudity: number
@@ -149,6 +153,7 @@ export function renderMediaMarkdown(media: MediaMdInput): string {
   // « (à confirmer) » flags an ESTIMATED age; an unknown one already says so.
   lines.push(`Âge conseillé Totem: ${formatAge(media.expertAgeRec)}${hideContentAnalysis && isKnownAge(media.expertAgeRec) ? " (à confirmer)" : ""}`)
   lines.push(`Classification indiquée dans le catalogue: ${formatOfficialRating(media.officialRating, media.type)}`)
+  if (media.quebecRating) lines.push(quebecRatingMarkdownLine(media.quebecRating))
   lines.push(`Langue du site: français`)
   lines.push(`Langue d'origine du contenu: ${formatLanguage(media.originalLanguage)}`)
   if (media.releaseDate) lines.push(`Date de sortie: ${media.releaseDate}`)
