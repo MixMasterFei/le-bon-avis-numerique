@@ -1,7 +1,17 @@
 import { Heart, Users, Sparkles, ArrowRight, Film, Tv, Gamepad2 } from "lucide-react"
 import Link from "next/link"
+import Image from "next/image"
 import { auth } from "@/lib/auth"
 import { APERCU_PALETTE } from "@/components/home-v2/apercuTheme"
+import {
+  TMDB_BRAND_DARK,
+  TMDB_LOGO_HEIGHT,
+  TMDB_LOGO_SRC,
+  TMDB_LOGO_WIDTH,
+  TMDB_NOTICE_EN,
+  TMDB_NOTICE_FR,
+  TMDB_SITE_URL,
+} from "@/lib/tmdb-credit"
 
 export const metadata = {
   // Lengthened from "À propos | Totem Avisé" (22 chars, well below 30
@@ -295,6 +305,52 @@ export default async function AProposPage() {
                 </div>
               </>
             )}
+          </div>
+        </div>
+      </section>
+
+      {/* TMDB credit required by its API terms (src/lib/tmdb-credit.ts). The
+          footer of every page links here. */}
+      <section
+        id="credits"
+        className="py-10 scroll-mt-20"
+        style={{ background: p.bg, borderTop: `1px solid ${p.line}` }}
+      >
+        <div className="container mx-auto px-4 max-w-4xl">
+          <h2
+            className={`${serifClass} text-lg font-medium mb-4`}
+            style={{ color: p.ink, letterSpacing: "-0.01em" }}
+          >
+            Crédits
+          </h2>
+          <div className="flex flex-col sm:flex-row sm:items-start gap-5">
+            <a
+              href={TMDB_SITE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex shrink-0 self-start rounded-lg p-2"
+              style={{ background: TMDB_BRAND_DARK }}
+            >
+              <Image
+                src={TMDB_LOGO_SRC}
+                alt="TMDB"
+                width={TMDB_LOGO_WIDTH}
+                height={TMDB_LOGO_HEIGHT}
+                unoptimized
+              />
+            </a>
+            <div
+              className="space-y-2 text-sm leading-relaxed"
+              style={{ color: p.ink2 }}
+            >
+              <p>
+                Une partie des informations sur les films et les séries (titres,
+                dates de sortie, affiches, résumés, distribution) provient de
+                TMDB. Les âges conseillés et les analyses sont les nôtres.
+              </p>
+              <p lang="en">{TMDB_NOTICE_EN}</p>
+              <p>{TMDB_NOTICE_FR}</p>
+            </div>
           </div>
         </div>
       </section>

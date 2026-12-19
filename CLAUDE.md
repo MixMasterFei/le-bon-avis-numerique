@@ -27,6 +27,7 @@ You are a **senior full-stack developer and technical advisor** for this project
 - **No Co-Authored-By in commits.** Do not add `Co-Authored-By: Claude` or any AI attribution to commit messages.
 - **No tool/service leaks in source.** Never expose third-party service names (TMDB, IGDB, OpenAI, Claude, Anthropic) in user-facing HTML, meta tags, or rendered text. These are internal implementation details. Backend code comments and variable names are fine.
   - **Exception (approved by Xavier, 7 Nov 2026):** `/assistants-ia` (`src/app/assistants-ia/`) may name Claude, ChatGPT and Le Chat as assistants where families use Totem Avisé. It must never say or suggest which AI Totem uses internally, and no other page is covered.
+  - **Exception (approved by Xavier, 17 Dec 2026):** the TMDB credit its API terms require (§ 3 « Attribution »), and only there: the French notice line at the bottom of `SiteFooter` (every page) and the « Crédits » section of `/a-propos` (`#credits`: the official logo `public/credits/tmdb.svg` on TMDB's dark blue + the notice in English and French). Single source `src/lib/tmdb-credit.ts`, pinned by `tmdb-credit.test.ts`. **JustWatch is not credited — Xavier's decision, 17 Dec 2026**, although TMDB's docs make it a condition of the streaming-availability data (« Où regarder ») and say they revoke API access otherwise: ask him before adding it.
 
 ---
 

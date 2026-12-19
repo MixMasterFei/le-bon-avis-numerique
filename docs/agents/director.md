@@ -33,8 +33,10 @@ release, and report back in plain words. The Director does not build features it
 
 ## Open work (2026-12-17)
 - Francophone plan: [../roadmap/francophonie.md](../roadmap/francophonie.md).
-  Waiting on Xavier: the TMDB terms (commercial agreement + attribution), then
-  the Québec layer (new table + one-off import of the MCC's CC0 dataset).
+  TMDB attribution added on 17 Dec 2026 (footer + `/a-propos#credits`);
+  JustWatch deliberately not credited (Xavier). Waiting on Xavier: the TMDB
+  commercial agreement (not before he's ready to pay), and the Québec layer
+  (new table + one-off import of the MCC's CC0 dataset).
 - ChatGPT plugin submission and the Le Chat test wait on Xavier's steps in
   [connector-listing.md](connector-listing.md) § 7.
 
