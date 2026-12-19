@@ -50,10 +50,22 @@ how well it fits each child in the family.
   - **Sources:** English Wikipedia, Québec's decisions and our own analysis. French Wikipedia was out
     of reach that session, so the 1970s comedies rest on genre, era, Québec's rating and catalogue
     comparables (Emmanuelle 16, Les Valseuses 16, La Boum 12, Les Bronzés 12).
-  - **Still open:** parents' notes that contradict the new ages (« Comédie légère », « Humour bon
-    enfant », « allusions sexuelles légères », « sans scènes explicites » on the 16+ films, Le
-    Libertin and Bof) and synopsis errors (Pour le meilleur et pour le pire is set in Québec; Les
-    démons has no divorce, child abductions drive it). Drafts go to Xavier before any write.
+  - **Notes and synopses, fixed the same day (Xavier: « Apply all corrections »):** parents' notes
+    rewritten on 18 films whose wording contradicted the new age (« Comédie légère », « Humour bon
+    enfant », « allusions sexuelles légères », « sans scènes explicites »…). 11 were checked against
+    English Wikipedia or Québec's rating. On the other 7 (Le désir et la volupté, Vous
+    intéressez-vous à la chose?, Bof, On est venu là pour s'éclater, Pour le meilleur et pour le pire,
+    Rosalie, Les Marmottes), only the contradicting wording was replaced, with no new plot facts.
+    6 synopses corrected:
+    - Les démons: no divorce; the child abductions drive it.
+    - Mes chers amis: the friend's death comes at the end.
+    - Pour le meilleur et pour le pire: set in Québec.
+    - Collections privées: an erotic anthology by Jaeckin, Borowczyk and Terayama, not a love story.
+    - Babysitting and Wild Child: their « Dès N ans, » opening contradicted the age.
+
+    No synopsis now states an age other than its film's own. 136 synopses still contain an age
+    phrase that matches today's age (« Dès 6 ans, … », « Conseillé dès 12 ans : … »); stripping
+    them is optional and not done.
 - Context: 3,288 films now carry their official Québec rating (`media_regional_ratings`, migration
   `sql/017`, shown as « Au Québec : … » on the fiche — `src/lib/regional-ratings.ts`). Québec's
   scale is its own (Général / 13 / 16 / 18 ans et plus): it is **never** copied into
