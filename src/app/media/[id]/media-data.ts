@@ -5,6 +5,8 @@
 import { cache } from "react"
 import { prisma } from "@/lib/prisma"
 import type { MediaItem as MockMediaItem, MediaType } from "@/lib/types"
+import { buildQuebecRatingView, type QuebecRatingView } from "@/lib/regional-ratings"
+import { loadQuebecRating } from "@/lib/regional-ratings-data"
 
 // Extended type for database items with screenshots
 export interface DatabaseMediaItem extends MockMediaItem {
@@ -23,6 +25,9 @@ export interface DatabaseMediaItem extends MockMediaItem {
   demographic?: string | null
   status?: string | null
   screenshots?: { id: string; url: string; width: number | null; height: number | null; order: number }[]
+  /** Official rating in Québec (« Au Québec » line, JSON-LD alternateName) —
+   *  films with a row in media_regional_ratings only. @/lib/regional-ratings */
+  quebecRating?: QuebecRatingView | null
 }
 
 // Helper to fetch from database directly (cached to avoid duplicate queries in generateMetadata + page)
@@ -175,13 +180,17 @@ async function readMedia(
     // must neither under-count nor sample. A failed average only drops the
     // rating markup; it never takes the fiche down with it.
     const reviewCount = dbMedia._count.reviews
-    const reviewAvgRating =
+    // The Québec rating is read alongside (films only); like the average, a
+    // failed read only hides its line (@/lib/regional-ratings-data).
+    const [reviewAvgRating, quebecRow] = await Promise.all([
       reviewCount > 0
-        ? await prisma.review
+        ? prisma.review
             .aggregate({ where: { mediaId: dbMedia.id }, _avg: { rating: true } })
             .then((agg) => agg._avg.rating)
             .catch(() => null)
-        : null
+        : Promise.resolve(null),
+      dbMedia.type === "MOVIE" ? loadQuebecRating(dbMedia.id) : Promise.resolve(null),
+    ])
 
     return {
       id: dbMedia.id,
@@ -263,6 +272,7 @@ async function readMedia(
       chapterCount: (dbMedia as unknown as { chapterCount?: number | null }).chapterCount ?? null,
       demographic: (dbMedia as unknown as { demographic?: string | null }).demographic ?? null,
       status: (dbMedia as unknown as { status?: string | null }).status ?? null,
+      quebecRating: buildQuebecRatingView(quebecRow, dbMedia.title, dbMedia.originalTitle),
     }
   } catch (error) {
     console.error("Failed to fetch from database:", error)

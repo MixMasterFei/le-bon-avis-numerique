@@ -217,4 +217,23 @@ describe("MediaHeroEditable — « classif. officielle » chip", () => {
     render(<MediaHeroEditable {...film} officialRating={null} />)
     expect(screen.queryByText(/classif\. officielle/)).toBeNull()
   })
+
+  // Under the titles, a film can show its Québec rating (@/lib/regional-ratings):
+  // the chip then says whose « classif. officielle » it is.
+  it("names France when the Québec rating is shown", () => {
+    render(
+      <MediaHeroEditable
+        {...film}
+        officialRating="CSA_12"
+        regionalNote={<p data-testid="quebec-rating">Au Québec : 13 ans et plus</p>}
+      />,
+    )
+    expect(screen.getByTestId("quebec-rating")).toHaveTextContent("Au Québec : 13 ans et plus")
+    expect(screen.getByText("-12 · classif. officielle en France")).toBeInTheDocument()
+  })
+
+  it("keeps the short chip without a Québec rating", () => {
+    render(<MediaHeroEditable {...film} officialRating="CSA_12" />)
+    expect(screen.queryByText(/en France/)).toBeNull()
+  })
 })

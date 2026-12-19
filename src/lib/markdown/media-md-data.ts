@@ -2,6 +2,8 @@ import { prisma } from "@/lib/prisma"
 import { parseMediaRouteId, publicMediaWhere, type MediaType } from "@/lib/media-route"
 import { withPrismaRetry } from "@/lib/prisma-retry"
 import type { MediaMdInput } from "@/lib/markdown/media-md"
+import { buildQuebecRatingView } from "@/lib/regional-ratings"
+import { loadQuebecRating } from "@/lib/regional-ratings-data"
 
 // Shared fiche loader for the markdown surfaces: the /md/media/[id] route and
 // the MCP get_age_verdict tool resolve identifiers and shape the render input
@@ -32,6 +34,8 @@ export async function loadMediaMdInput(routeIdOrRaw: string): Promise<MediaMdInp
   if (!dbMedia) return null
 
   const metrics = dbMedia.contentMetrics
+  // Films only; a failed read just drops the line (@/lib/regional-ratings-data).
+  const quebecRow = dbMedia.type === "MOVIE" ? await loadQuebecRating(dbMedia.id) : null
   return {
     id: dbMedia.id,
     title: dbMedia.title,
@@ -51,6 +55,7 @@ export async function loadMediaMdInput(routeIdOrRaw: string): Promise<MediaMdInp
     sensitiveWarningsAt: metrics?.sensitiveWarningsAt ?? null,
     topics: dbMedia.topics || [],
     genres: dbMedia.genres || [],
+    quebecRating: buildQuebecRatingView(quebecRow, dbMedia.title, dbMedia.originalTitle),
     contentMetrics: metrics
       ? {
           violence: metrics.violence,

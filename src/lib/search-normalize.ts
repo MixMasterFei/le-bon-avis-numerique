@@ -55,6 +55,22 @@ export function compactSql(expr: string): string {
             '[^a-z0-9]+', '', 'g')`
 }
 
+/** The names every title search compares: our title and the original title. */
+const BASE_NAME_EXPRS: readonly string[] = ["title", "coalesce(original_title, '')"]
+
+/**
+ * The Québec title of a film (`media_regional_ratings`, region QC, migration
+ * sql/017), joined as `qc` so a search on « Origine » finds Inception and
+ * « Sens dessus dessous » finds Vice-versa. A film has one QC row at most
+ * (unique media_id + region), so the join never repeats a title. Once it is
+ * joined, `id` exists in both tables: select `media_items.id`.
+ */
+export const QUEBEC_TITLE_JOIN =
+  "LEFT JOIN media_regional_ratings qc ON qc.media_id = media_items.id AND qc.region = 'QC'"
+
+/** Name expressions of a search that joins `QUEBEC_TITLE_JOIN`. */
+export const NAME_EXPRS_WITH_QUEBEC: readonly string[] = [...BASE_NAME_EXPRS, "coalesce(qc.local_title, '')"]
+
 /**
  * Relevance ordering shared by every title search.
  *
@@ -70,14 +86,24 @@ export function compactSql(expr: string): string {
  * title in cinemas now (or upcoming) outranks the back catalogue, and
  * popularity is only the final tie-break. `titleMatchTier` is the TS mirror.
  */
-export function relevanceOrderSql(compactParam: string, patternParam: string): string {
-  const ct = compactSql("title")
-  const co = compactSql("coalesce(original_title, '')")
-  return `CASE WHEN ${ct} = ${compactParam} OR ${co} = ${compactParam} THEN 0
-               WHEN ${ct} LIKE ${compactParam} || '%' OR ${co} LIKE ${compactParam} || '%' THEN 1
-               WHEN ${foldSql("title")} ~ ${patternParam}
-                 OR ${foldSql("coalesce(original_title, '')")} ~ ${patternParam} THEN 2
-               ELSE 3 END,
+export function relevanceOrderSql(
+  compactParam: string,
+  patternParam: string,
+  names: readonly string[] = BASE_NAME_EXPRS,
+): string {
+  const tier = (exprs: readonly string[]) => {
+    const anyName = (test: (expr: string) => string) => exprs.map(test).join(" OR ")
+    return `CASE WHEN ${anyName((n) => `${compactSql(n)} = ${compactParam}`)} THEN 0
+               WHEN ${anyName((n) => `${compactSql(n)} LIKE ${compactParam} || '%'`)} THEN 1
+               WHEN ${anyName((n) => `${foldSql(n)} ~ ${patternParam}`)} THEN 2
+               ELSE 3 END`
+  }
+  // Extra names (the Québec title) count for the tier, but at an equal tier a
+  // match on our own title or the original title comes first: « origine »
+  // puts the film called « Origine » in France before Inception (« Origine »
+  // in Québec), and French searches rank exactly as before.
+  const extra = names.some((n) => !BASE_NAME_EXPRS.includes(n))
+  return `${tier(names)},${extra ? `\n          ${tier(BASE_NAME_EXPRS)},` : ""}
           CASE WHEN release_date >= now() - interval '90 days' THEN 0 ELSE 1 END,
           tmdb_vote_count DESC NULLS LAST`
 }
@@ -128,23 +154,32 @@ function foldTs(input: string): string {
 }
 
 /** WHERE clause of a title search (tiers in `relevanceOrderSql`). */
-export function titleMatchSql(compactParam: string, patternParam: string, allowMidWord: boolean): string {
-  const wordStart = `${foldSql("title")} ~ ${patternParam}
-          OR ${foldSql("coalesce(original_title, '')")} ~ ${patternParam}`
+export function titleMatchSql(
+  compactParam: string,
+  patternParam: string,
+  allowMidWord: boolean,
+  names: readonly string[] = BASE_NAME_EXPRS,
+): string {
+  const wordStart = names.map((n) => `${foldSql(n)} ~ ${patternParam}`).join("\n          OR ")
   if (!allowMidWord) return `(${wordStart})`
+  const inside = names.map((n) => `${compactSql(n)} LIKE '%' || ${compactParam} || '%'`).join("\n          OR ")
   return `(${wordStart}
-          OR ${compactSql("title")} LIKE '%' || ${compactParam} || '%'
-          OR ${compactSql("coalesce(original_title, '')")} LIKE '%' || ${compactParam} || '%')`
+          OR ${inside})`
 }
 
 /**
  * TS mirror of the SQL match + tiers, for tests and reasoning: 0 exact,
  * 1 prefix, 2 word start, 3 inside a word, null = not returned at all.
  */
-export function titleMatchTier(title: string, originalTitle: string | null, query: string): 0 | 1 | 2 | 3 | null {
+export function titleMatchTier(
+  title: string,
+  originalTitle: string | null,
+  query: string,
+  quebecTitle: string | null = null,
+): 0 | 1 | 2 | 3 | null {
   const q = compactTitle(query).slice(0, MAX_COMPACT_LENGTH)
   if (!q) return null
-  const names = [title, originalTitle ?? ""]
+  const names = [title, originalTitle ?? "", quebecTitle ?? ""]
   const compacts = names.map(compactTitle)
   const pattern = new RegExp(wordStartPattern(q))
   const wordStart = names.some((n) => pattern.test(foldTs(n)))
@@ -197,11 +232,12 @@ async function rankedTitleIds(query: string, limit: number, filter: string): Pro
 
   try {
     const rows = await prisma.$queryRawUnsafe<Array<{ id: string }>>(
-      `SELECT id
+      `SELECT media_items.id
        FROM media_items
+       ${QUEBEC_TITLE_JOIN}
        WHERE ${filter}
-         AND ${titleMatchSql("$1", "$2", compact.length >= MID_WORD_MIN_LENGTH)}
-       ORDER BY ${relevanceOrderSql("$1", "$2")}
+         AND ${titleMatchSql("$1", "$2", compact.length >= MID_WORD_MIN_LENGTH, NAME_EXPRS_WITH_QUEBEC)}
+       ORDER BY ${relevanceOrderSql("$1", "$2", NAME_EXPRS_WITH_QUEBEC)}
        LIMIT ${Number(limit)}`,
       compact,
       wordStartPattern(compact),

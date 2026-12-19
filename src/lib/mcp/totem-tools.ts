@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { withPrismaRetry } from "@/lib/prisma-retry"
 import { NON_POSTER_URLS, PUBLIC_MEDIA_QUALITY_FLOOR, toMediaRouteId, mediaTypeShortLabels, type MediaType } from "@/lib/media-route"
-import { compactTitle, compactSql } from "@/lib/search-normalize"
+import { compactTitle, compactSql, QUEBEC_TITLE_JOIN } from "@/lib/search-normalize"
 import { renderMediaMarkdown, mediaAssessment } from "@/lib/markdown/media-md"
 import { loadMediaMdInput } from "@/lib/markdown/media-md-data"
 import { buildSelectionMarkdown } from "@/lib/markdown/selection-md"
@@ -16,6 +16,8 @@ export type SearchType = keyof typeof SEARCH_TYPE_MAP
 interface SearchRow {
   id: string; title: string; originalTitle: string | null; type: MediaType; releaseDate: Date | null
   expertAgeRec: number | null; isEnriched: boolean; releaseStatus: string | null
+  /** Title used in Québec when it differs from ours (films only), else null. */
+  quebecTitle?: string | null
 }
 
 export async function searchCatalog(query: string, type?: SearchType, take = 10, year?: number): Promise<SearchRow[]> {
@@ -23,24 +25,32 @@ export async function searchCatalog(query: string, type?: SearchType, take = 10,
   if (compact.length < 2) return []
   const ct = Prisma.raw(compactSql("title"))
   const co = Prisma.raw(compactSql("coalesce(original_title, '')"))
+  // Québec title of a film (« Sens dessus dessous » → Vice-versa), same join
+  // as the site search: one QC row per film at most, so no duplicate rows.
+  const cq = Prisma.raw(compactSql("coalesce(qc.local_title, '')"))
   // Apply visibility and type gates BEFORE LIMIT. The normalization mirrors
   // the website; raw SQL fragments contain only fixed column expressions.
   // Every user value is parameterized, including the optional year and type.
   return withPrismaRetry(() => prisma.$queryRaw<SearchRow[]>(Prisma.sql`
-    SELECT id, title, original_title AS "originalTitle", type,
+    SELECT media_items.id, title, original_title AS "originalTitle", type,
       release_date AS "releaseDate", expert_age_rec AS "expertAgeRec",
-      is_enriched AS "isEnriched", release_status AS "releaseStatus"
+      is_enriched AS "isEnriched", release_status AS "releaseStatus",
+      qc.local_title AS "quebecTitle"
     FROM media_items
+    ${Prisma.raw(QUEBEC_TITLE_JOIN)}
     WHERE type::text IN ('MOVIE', 'TV', 'GAME')
       AND poster_url IS NOT NULL AND poster_url NOT IN (${Prisma.join([...NON_POSTER_URLS])})
       AND data_quality_score >= ${PUBLIC_MEDIA_QUALITY_FLOOR}
       ${type ? Prisma.sql`AND type::text = ${SEARCH_TYPE_MAP[type]}` : Prisma.empty}
       ${year ? Prisma.sql`AND release_date >= ${new Date(`${year}-01-01T00:00:00Z`)} AND release_date < ${new Date(`${year + 1}-01-01T00:00:00Z`)}` : Prisma.empty}
-      AND (${ct} LIKE '%' || ${compact} || '%' OR ${co} LIKE '%' || ${compact} || '%')
-    ORDER BY CASE WHEN ${ct} = ${compact} OR ${co} = ${compact} THEN 0
-                  WHEN ${ct} LIKE ${compact} || '%' OR ${co} LIKE ${compact} || '%' THEN 1 ELSE 2 END,
+      AND (${ct} LIKE '%' || ${compact} || '%' OR ${co} LIKE '%' || ${compact} || '%' OR ${cq} LIKE '%' || ${compact} || '%')
+    ORDER BY CASE WHEN ${ct} = ${compact} OR ${co} = ${compact} OR ${cq} = ${compact} THEN 0
+                  WHEN ${ct} LIKE ${compact} || '%' OR ${co} LIKE ${compact} || '%' OR ${cq} LIKE ${compact} || '%' THEN 1 ELSE 2 END,
+      -- At an equal tier, our own title or the original title before the Québec one.
+      CASE WHEN ${ct} = ${compact} OR ${co} = ${compact} THEN 0
+           WHEN ${ct} LIKE ${compact} || '%' OR ${co} LIKE ${compact} || '%' THEN 1 ELSE 2 END,
       CASE WHEN release_date >= now() - interval '90 days' THEN 0 ELSE 1 END,
-      tmdb_vote_count DESC NULLS LAST, id
+      tmdb_vote_count DESC NULLS LAST, media_items.id
     LIMIT ${Math.min(Math.max(take, 1), 10)}
   `))
 }
@@ -59,7 +69,8 @@ function ageText(m: { age: number | null; provisional: boolean }) {
 }
 function searchRowLine(row: SearchRow) {
   const m = publicMatch(row)
-  return `- \`${m.id}\` — **${m.title}**${m.year ? ` (${m.year})` : ""} · ${mediaTypeShortLabels[m.type]} · ${ageText(m)} · fiche : ${m.url}`
+  const quebec = row.quebecTitle ? ` · titre au Québec : ${row.quebecTitle}` : ""
+  return `- \`${m.id}\` — **${m.title}**${m.year ? ` (${m.year})` : ""} · ${mediaTypeShortLabels[m.type]}${quebec} · ${ageText(m)} · fiche : ${m.url}`
 }
 function validQuery(query: string) { return query.trim().length <= 120 && compactTitle(query).length >= 2 }
 
@@ -83,7 +94,8 @@ export async function ageVerdict(params: { id?: string; title?: string; type?: S
   if (!resolvedId && params.title) {
     const rows = await searchCatalog(params.title, params.type, 10, params.year)
     const compact = compactTitle(params.title)
-    const exact = rows.filter((r) => compactTitle(r.title) === compact || (r.originalTitle && compactTitle(r.originalTitle) === compact))
+    const exact = rows.filter((r) => compactTitle(r.title) === compact || (r.originalTitle && compactTitle(r.originalTitle) === compact)
+      || (r.quebecTitle && compactTitle(r.quebecTitle) === compact))
     const candidates = exact.length ? exact : rows
     if (candidates.length !== 1) {
       return {

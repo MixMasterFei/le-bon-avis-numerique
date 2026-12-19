@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-const db = vi.hoisted(() => ({ findFirst: vi.fn(), query: vi.fn(), movies: vi.fn() }))
-vi.mock("@/lib/prisma", () => ({ prisma: { mediaItem: { findFirst: db.findFirst }, $queryRaw: db.query } }))
+const db = vi.hoisted(() => ({ findFirst: vi.fn(), query: vi.fn(), movies: vi.fn(), quebec: vi.fn() }))
+vi.mock("@/lib/prisma", () => ({ prisma: { mediaItem: { findFirst: db.findFirst }, mediaRegionalRating: { findUnique: db.quebec }, $queryRaw: db.query } }))
 vi.mock("@/lib/prisma-retry", () => ({ withPrismaRetry: (run: () => unknown) => run() }))
 vi.mock("@/lib/media-queries", () => ({ fetchMovies: db.movies, fetchSeries: db.movies, fetchGames: db.movies }))
 import { loadMediaMdInput } from "@/lib/markdown/media-md-data"
@@ -27,7 +27,7 @@ const movie = {
 const input: MediaMdInput = { ...movie, type: "MOVIE", releaseDate: "1999-03-31", hasContentAnalysis: true,
   assessmentConfidence: 0.8, assessmentSource: "AI", assessedAt: new Date("2026-07-01"),
   sensitiveWarnings: movie.contentMetrics.sensitiveWarnings, sensitiveWarningsAt: new Date("2026-07-01"), contentMetrics: metrics }
-beforeEach(() => { vi.clearAllMocks(); db.findFirst.mockResolvedValue(movie); db.query.mockResolvedValue([]); db.movies.mockResolvedValue({ items: [] }) })
+beforeEach(() => { vi.clearAllMocks(); db.findFirst.mockResolvedValue(movie); db.query.mockResolvedValue([]); db.movies.mockResolvedValue({ items: [] }); db.quebec.mockResolvedValue(null) })
 
 describe("typed media identifiers", () => {
   it.each(["movie:603oops", "game:123bad", "603", "unknown:603", "book:603", "movie:2147483648", "movie:%ZZ", "movie:", "movie:0", "movie:-1", `manga:${uuid}`])("rejects %s without querying", async (id) => {
@@ -105,6 +105,24 @@ describe("catalogue search and disambiguation", () => {
     expect(result.data.status).toBe("not_found")
     expect(toolOutputSchema.safeParse(result.data).success).toBe(true)
   })
+  it("searches the Québec title too, one row per film", async () => {
+    await searchCatalog("Sens dessus dessous")
+    const sql = db.query.mock.calls[0][0]
+    expect(sql.text).toContain("LEFT JOIN media_regional_ratings qc ON qc.media_id = media_items.id AND qc.region = 'QC'")
+    expect(sql.text).toContain("qc.local_title")
+    expect(sql.text).toMatch(/SELECT media_items\.id,/)
+    expect(sql.values).toContain("sensdessusdessous")
+  })
+  it("resolves an exact Québec title and says it in the search line", async () => {
+    const inceptionId = "11111111-2222-4333-8444-555555555555"
+    const inception = { ...movie, id: inceptionId, title: "Inception", originalTitle: "Inception", quebecTitle: "Origine" }
+    db.query.mockResolvedValue([inception, { ...movie, id: "other", title: "Les Origines du mal", originalTitle: null, quebecTitle: null }])
+    db.findFirst.mockResolvedValue({ ...movie, id: inceptionId, title: "Inception", originalTitle: "Inception" })
+    const verdict = await ageVerdict({ title: "Origine" })
+    expect(verdict.data.status).toBe("ok")
+    expect(db.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ id: inceptionId, type: "MOVIE" }) }))
+    expect((await searchMedia("Origine")).text).toContain("**Inception** (1999) · Film · titre au Québec : Origine ·")
+  })
 })
 
 describe("assessment fidelity", () => {
@@ -117,6 +135,28 @@ describe("assessment fidelity", () => {
     expect(markdown).toContain("pas de scènes confirmées")
     expect(markdown).toContain("pays et organisme non renseignés")
     expect(markdown).toContain("Dernière analyse datée: 2026-07-01")
+  })
+  it("adds the official Québec rating on its own line, source named", async () => {
+    db.quebec.mockResolvedValue({ rating: "13", indications: ["VIO"], localTitle: "La matrice", sourceUrl: "https://repertoire.cinema.mcc.gouv.qc.ca/film/1" })
+    const markdown = renderMediaMarkdown((await loadMediaMdInput(uuid))!)
+    expect(db.quebec).toHaveBeenCalledWith(expect.objectContaining({ where: { mediaId_region: { mediaId: uuid, region: "QC" } } }))
+    expect(markdown).toContain(
+      "Classement officiel au Québec (Répertoire des films classés, gouvernement du Québec): 13 ans et plus (violence) ; titre au Québec : La matrice",
+    )
+    // The catalogue classification keeps its own caveated line.
+    expect(markdown).toContain("Classification indiquée dans le catalogue: 16 (pays et organisme non renseignés")
+  })
+  it("reads no Québec row for a game, and survives a failed read", async () => {
+    db.findFirst.mockResolvedValue({ ...movie, type: "GAME" })
+    await loadMediaMdInput(`game:${uuid}`)
+    expect(db.quebec).not.toHaveBeenCalled()
+    const error = vi.spyOn(console, "error").mockImplementation(() => {})
+    db.findFirst.mockResolvedValue(movie)
+    db.quebec.mockRejectedValue(new Error("relation does not exist"))
+    const markdown = renderMediaMarkdown((await loadMediaMdInput(uuid))!)
+    expect(markdown).not.toContain("Au Québec")
+    expect(markdown).not.toContain("Classement officiel au Québec")
+    error.mockRestore()
   })
   it("never calls the catalogue classification official, and reads a CNC code in French", () => {
     // Raw value copied at import: shown as stored, with the caveat, never « officielle ».
