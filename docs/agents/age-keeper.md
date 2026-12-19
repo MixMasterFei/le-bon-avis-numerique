@@ -22,7 +22,38 @@ how well it fits each child in the family.
 - A TP certification may never be more permissive than no certification (see `CLAUDE.md`).
 - Curated surfaces stay expert-only; provisional titles never lead a family rail.
 
-## Open work (2026-12-19) — Québec ratings stricter than our age: 32 films to review
+## Open work (2026-12-19) — Québec ratings stricter than our age: 32 films reviewed, closed the same day
+- **Outcome (applied 19 Dec 2026 with Xavier's OK, « Apply and retry delete »; old age in brackets):**
+  - **Removed: Tendres cousines (1980, TMDB 73134).** Its English Wikipedia page reports a
+    15-year-old boy in sexual scenes with adult women, and a Dutch court ruling (July 2026) that an
+    excerpt is child sexual abuse material; the film is treated as illegal in the Netherlands. The
+    row was deleted with everything that cascades (analysis, similarity edges, streaming row, Québec
+    rating); no user data was attached. No automatic import can bring it back (they read popular /
+    now-playing / upcoming / family lists): **never re-import it by hand** from `/admin/import`.
+  - **Ages raised (26).** 16: Les Nerfs à vif (14) · Une flamme dans mon cœur (12) · La Femme
+    publique (14) · Casanova & Co. (10) · Novo (12) · Gloria Mundi (14) · Collections privées (14) ·
+    Le désir et la volupté (14) · Vous intéressez-vous à la chose? (10). 14: Le party (12) · Le
+    Libertin (10) · Bof (10). 13: Mémoires d'un escargot (10) · Les démons (10). 12: Croc blanc,
+    1973 (8) · Mes chers amis (10) · Le Retour de Roscoe Jenkins (10) · Babysitting (10) ·
+    Babysitting 2 (10, kept level with the first film) · On est venu là pour s'éclater (8) · Pour le
+    meilleur et pour le pire (10) · Rosalie (10). 10: Les Marmottes (8). 8: Le Drôle de Noël de
+    Scrooge, 2009 (6) · Pinocchio, 2019 (6). 7: La Famille Addams, 2019 (6).
+  - **Scores moved with them**, so « Pourquoi cet âge ? » matches: sex/nudity 4 on the seven erotic
+    films · Le party sex 3, language 3 · Le Libertin sex 3 · Bof sex 2 · Mémoires d'un escargot
+    violence 2, sex 2, substances 2 · Croc blanc violence 3 · sex 2 on Mes chers amis, Roscoe Jenkins,
+    On est venu là, Pour le meilleur. Missing warnings added from the closed list (« Nudité »,
+    « Références ou contenu sexuel », « Maltraitance ou harcèlement », « Automutilation ou
+    suicide », « Mort d'un animal »). Babysitting's stored `seoTitle` now says 12.
+  - **Kept (6):** La vie, l'amour, la mort (14, the murders are already covered) · Le Roi Singe (6,
+    level with Kung Fu Panda) · La Mandarine · La bouteille · Escalier C · Marie-poupée (nothing our
+    analysis missed; Marie-poupée's plot unchecked).
+  - **Sources:** English Wikipedia, Québec's decisions and our own analysis. French Wikipedia was out
+    of reach that session, so the 1970s comedies rest on genre, era, Québec's rating and catalogue
+    comparables (Emmanuelle 16, Les Valseuses 16, La Boum 12, Les Bronzés 12).
+  - **Still open:** parents' notes that contradict the new ages (« Comédie légère », « Humour bon
+    enfant », « allusions sexuelles légères », « sans scènes explicites » on the 16+ films, Le
+    Libertin and Bof) and synopsis errors (Pour le meilleur et pour le pire is set in Québec; Les
+    démons has no divorce, child abductions drive it). Drafts go to Xavier before any write.
 - Context: 3,288 films now carry their official Québec rating (`media_regional_ratings`, migration
   `sql/017`, shown as « Au Québec : … » on the fiche — `src/lib/regional-ratings.ts`). Québec's
   scale is its own (Général / 13 / 16 / 18 ans et plus): it is **never** copied into

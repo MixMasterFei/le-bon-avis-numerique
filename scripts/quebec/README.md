@@ -96,6 +96,10 @@ Work in an empty folder outside the repo (`$W` below); `$S` is `scripts/quebec`.
 - Checks against the database after the import: 3,288 rows, all with a source
   URL on the répertoire, none on a series or game; the stored titles' md5
   (`build_title_sql.py`) was `272b7160c749cb7b5381a9cb746eb091`.
+- Later the same day, Tendres Cousines (TMDB 73134) was deleted from the
+  catalogue (Xavier's decision); its Québec row went with it, so the table
+  holds 3,287 rows (805 titles, unchanged). A fresh catalogue export no longer
+  contains the film, so a re-run won't bring its row back.
 
 These are official ratings, shown as such on the fiche; they never change our
 own age. Films where Québec is much stricter than our age are listed for the
