@@ -7,8 +7,10 @@ import {
   HEARTBEAT_GRACE_MINUTES,
   HEARTBEAT_JOBS,
   cadenceOf,
+  describeLateness,
   describeMissed,
   findMissedTasks,
+  heartbeatStatus,
   isUrgentCadence,
 } from "@/lib/heartbeat-schedule"
 import {
@@ -40,9 +42,12 @@ export const dynamic = "force-dynamic"
  *    20 h dedup, kill switch HEARTBEAT_AUTODISPATCH, GITHUB_DISPATCH_TOKEN).
  *    The late scheduled run that may still arrive is skipped by cron.yml's
  *    `late-guard` job (src/lib/late-run-guard.ts).
- * 3. Status: "error" (failure email) when the pipeline is down, a dispatch
- *    failed, or a missed DAILY job was not re-dispatched now; "partial" when
- *    every missed daily job was re-dispatched (« relancés »), or only weekly /
+ * 3. Status (`heartbeatStatus`): "error" (failure email) when the pipeline is
+ *    down, a dispatch failed, or a daily job is OVERDUE — no run in the 24 h
+ *    before its most recent fire, a whole cycle without it — and this run
+ *    didn't re-dispatch it; "partial" when the missed daily jobs are only
+ *    late (they ran in their previous cycle: GitHub starts scheduled runs
+ *    6–20 h late) or were re-dispatched (« relancés »), or only weekly /
  *    every-2-days / monthly ones were missed; "success" otherwise.
  *
  * Note: the enrich and release-status rows can also come from the
@@ -85,7 +90,6 @@ export async function GET(req: NextRequest) {
     for (const t of EXPECTED_TASKS) if (t.activatedAt) activatedAtByTask.set(t.task, t.activatedAt)
 
     const missed = findMissedTasks({ now, lastRunByTask, activatedAtByTask })
-    const urgent = missed.filter((m) => m.urgent)
 
     const dailyTasks = HEARTBEAT_JOBS.filter((j) => isUrgentCadence(cadenceOf(j.cron))).map((j) => j.task)
     const downSince = startTime - PIPELINE_DOWN_HOURS * 3_600_000
@@ -115,18 +119,20 @@ export async function GET(req: NextRequest) {
     const head = pipelineDown
       ? `Pipeline GitHub Actions HORS SERVICE — aucun job quotidien (${dailyTasks.join(", ")}) depuis ${PIPELINE_DOWN_HOURS}h. Vérifier https://github.com/MixMasterFei/le-bon-avis-numerique/actions`
       : missed.length > 0
-        ? describeMissed(missed, now)
+        ? [describeMissed(missed, now), describeLateness(missed, now)].filter(Boolean).join(" · ")
         : `OK — les ${HEARTBEAT_JOBS.length} tâches GitHub attendues sont passées depuis leur dernier horaire prévu`
-    // A missed daily job is only an emergency if it wasn't handled: when this
-    // run re-dispatched it successfully, « relancés » is a partial, not a
-    // morning failure email. Still "error": pipeline down, any failed
-    // dispatch, or a daily job left un-dispatched (no token, kill switch,
-    // cap, or already re-dispatched < 20 h ago and STILL missing).
+    // A missed daily job is an emergency only when it is OVERDUE (no run for
+    // a whole cycle) and this run did not re-dispatch it (no token, kill
+    // switch, cap, or already re-dispatched < 20 h ago). One that is only
+    // late, or re-dispatched now, is a partial — not a morning failure email.
+    // Still "error": pipeline down, any failed dispatch.
     const relaunched = new Set(dispatched.filter((d) => d.ok).map((d) => d.task))
-    const dispatchFailed = dispatched.some((d) => !d.ok)
-    const urgentUnhandled = urgent.filter((m) => !relaunched.has(m.dispatchTask))
-    const status =
-      pipelineDown || dispatchFailed || urgentUnhandled.length > 0 ? "error" : missed.length > 0 ? "partial" : "success"
+    const status = heartbeatStatus({
+      missed,
+      pipelineDown,
+      dispatchFailed: dispatched.some((d) => !d.ok),
+      relaunched,
+    })
 
     // status === "error" → logCronRun sends sendCronFailureAlert. (If
     // CRON_ALERT_MODE=digest the immediate mail is suppressed in favour of the
@@ -138,11 +144,14 @@ export async function GET(req: NextRequest) {
       summary: dispatchText ? `${head} · ${dispatchText}` : head,
       details: {
         missing: missed.map((m) => m.task),
+        overdue: missed.filter((m) => m.overdue).map((m) => m.task),
         missed: missed.map((m) => ({
           task: m.task,
           dispatchTask: m.dispatchTask,
           cadence: m.cadence,
           scheduledAt: m.scheduledAt.toISOString(),
+          lastRunAt: m.lastRunAt?.toISOString() ?? null,
+          overdue: m.overdue,
         })),
         pipelineDown,
         seenDaily,
@@ -159,6 +168,7 @@ export async function GET(req: NextRequest) {
       ok: status !== "error",
       status,
       missing: missed.map((m) => m.task),
+      overdue: missed.filter((m) => m.overdue).map((m) => m.task),
       dispatched,
     })
   } catch (error) {

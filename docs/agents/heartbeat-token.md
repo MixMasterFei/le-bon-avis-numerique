@@ -3,8 +3,15 @@
 Le battement de cœur (`/api/cron/heartbeat`, tous les jours à 8 h UTC sur Vercel) repère
 les tâches GitHub Actions qui n'ont pas tourné à l'heure prévue et les relance lui-même.
 Pour lancer le workflow « Scheduled Maintenance », il lui faut un jeton GitHub. Sans ce
-jeton, il nomme toujours les tâches manquées dans l'e-mail d'alerte, mais ne relance rien
-(le résumé dit « relance automatique désactivée (GITHUB_DISPATCH_TOKEN absent) »).
+jeton, il ne relance rien (le résumé dit « relance automatique désactivée
+(GITHUB_DISPATCH_TOKEN absent) ») et les tâches attendent que GitHub les lance, avec
+plusieurs heures de retard.
+
+Depuis le 21 décembre 2026, ce retard n'envoie plus d'e-mail : une tâche quotidienne qui a
+tourné lors de son cycle précédent est seulement « en retard » (avertissement). L'e-mail
+d'alerte part quand une tâche quotidienne n'a pas tourné depuis plus d'un jour. Le jeton
+reste utile : avec lui, les tâches de la nuit tournent vers 8 h 30 UTC au lieu de
+10–11 h.
 
 Le jeton ne sert qu'à une chose : lancer les workflows de ce dépôt. Il ne peut ni lire
 ni modifier le code.
@@ -80,9 +87,9 @@ refait pas le travail : la première étape du workflow (« Late scheduled run g
 constate que la tâche a déjà tourné depuis son horaire et la saute. Ce saut n'écrit rien
 dans le journal des tâches.
 
-Quand toutes les tâches quotidiennes manquées ont été relancées avec succès, le
-battement de cœur n'envoie plus d'e-mail d'alerte (statut « partial », « Relancés sur
-GitHub : … »). L'e-mail part toujours si une relance échoue, si le jeton manque ou si
-GitHub Actions ne tourne plus du tout.
+Quand les tâches manquées ont été relancées avec succès, ou qu'elles sont seulement en
+retard, le battement de cœur n'envoie pas d'e-mail d'alerte (statut « partial »). L'e-mail
+part si une relance échoue, si une tâche quotidienne n'a pas tourné depuis plus d'un jour
+sans pouvoir être relancée, ou si GitHub Actions ne tourne plus du tout.
 
 Détail technique : `src/lib/heartbeat-dispatch.ts`.
