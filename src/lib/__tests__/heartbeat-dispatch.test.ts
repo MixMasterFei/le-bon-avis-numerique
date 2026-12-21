@@ -16,7 +16,7 @@ const NOW = new Date("2026-11-23T08:00:00Z") // Monday
 const TOKEN = "github_pat_TEST_ONLY_0123456789abcdef"
 
 function miss(dispatchTask: string, scheduledAt = "2026-11-23T03:07:00Z", task = dispatchTask): MissedTask {
-  return { task, dispatchTask, cadence: "daily", scheduledAt: new Date(scheduledAt), urgent: true }
+  return { task, dispatchTask, cadence: "daily", scheduledAt: new Date(scheduledAt), urgent: true, lastRunAt: null, overdue: false }
 }
 
 describe("dispatchGate", () => {

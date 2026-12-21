@@ -95,15 +95,28 @@ describe("GET /api/cron/heartbeat", () => {
     expect(logged().details.pipelineDown).toBe(true)
   })
 
-  it("skips a task dispatched by a heartbeat less than 20 h ago — and alarms, since it is still missing", async () => {
-    groupBy.mockResolvedValue(lastRuns(["import", "enrich"], new Date("2026-11-22T12:00:00Z")))
+  it("skips a task dispatched by a heartbeat less than 20 h ago — and alarms, since it is overdue", async () => {
+    groupBy.mockResolvedValue(lastRuns(["import", "enrich"], new Date("2026-11-21T12:00:00Z"))) // nothing on 22 Nov
     findMany.mockResolvedValue([
       { createdAt: new Date("2026-11-23T02:00:00Z"), details: { dispatched: [{ task: "import", ok: true, status: 204 }] } },
     ])
     await call()
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(logged().summary).toContain("déjà relancés il y a moins de 20 h : import")
+    expect(logged().summary).toContain("SANS PASSAGE DEPUIS PLUS D'UN JOUR : import (dernier passage 21/11 12:00)")
+    expect(logged().details.overdue).toEqual(["import", "enrich"])
     expect(logged().status).toBe("error")
+  })
+
+  it("the same skip on a job that is only late (it ran yesterday) is a partial", async () => {
+    groupBy.mockResolvedValue(lastRuns(["import", "enrich"], new Date("2026-11-22T12:00:00Z")))
+    findMany.mockResolvedValue([
+      { createdAt: new Date("2026-11-23T02:00:00Z"), details: { dispatched: [{ task: "import", ok: true, status: 204 }] } },
+    ])
+    await call()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(logged().details.overdue).toEqual([])
+    expect(logged().status).toBe("partial")
   })
 
   it("a weekly-only miss relaunched stays partial", async () => {
@@ -120,23 +133,37 @@ describe("GET /api/cron/heartbeat", () => {
     expect(logged().status).toBe("error")
   })
 
-  it("kill switch: reports, never dispatches", async () => {
+  it("kill switch: reports, never dispatches — a late job is a partial, an overdue one an error", async () => {
     vi.stubEnv("HEARTBEAT_AUTODISPATCH", "false")
     groupBy.mockResolvedValue(lastRuns(["import"], new Date("2026-11-22T12:00:00Z")))
     await call()
     expect(fetchMock).not.toHaveBeenCalled()
-    expect(logged().status).toBe("error")
+    expect(logged().status).toBe("partial")
     expect(logged().summary).toContain("relance automatique désactivée (HEARTBEAT_AUTODISPATCH=false)")
+    logCronRun.mockClear()
+    groupBy.mockResolvedValue(lastRuns(["import"], new Date("2026-11-21T12:00:00Z")))
+    await call()
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(logged().status).toBe("error")
   })
 
-  it("missing token: reports, never dispatches", async () => {
+  it("missing token: reports, never dispatches — the 28 Nov–21 Dec mornings are now a partial", async () => {
     vi.stubEnv("GITHUB_DISPATCH_TOKEN", "")
     groupBy.mockResolvedValue(lastRuns(["import"], new Date("2026-11-22T12:00:00Z")))
     await call()
     expect(fetchMock).not.toHaveBeenCalled()
+    expect(logged().summary).toContain(
+      "Pas encore passés aujourd'hui : import (prévu 03:07) · en retard seulement (passés au cycle précédent)",
+    )
     expect(logged().summary).toContain("relance automatique désactivée (GITHUB_DISPATCH_TOKEN absent)")
     expect(logged().details.dispatched).toEqual([])
+    expect(logged().status).toBe("partial")
+    // A day with no import at all still sends the failure email.
+    logCronRun.mockClear()
+    groupBy.mockResolvedValue(lastRuns(["import"], new Date("2026-11-21T12:00:00Z")))
+    await call()
     expect(logged().status).toBe("error")
+    expect(logged().summary).toContain("SANS PASSAGE DEPUIS PLUS D'UN JOUR : import (dernier passage 21/11 12:00)")
   })
 
   it("a failed dispatch is logged, never thrown — and the token is nowhere in the logs", async () => {

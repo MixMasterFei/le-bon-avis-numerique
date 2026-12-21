@@ -17,6 +17,14 @@
  * in 30 h ») said « success » because Sunday's late runs were still inside
  * the window. It now names every job that has not logged since its most
  * recent scheduled fire.
+ *
+ * Late is not overdue (21 Dec 2026, Xavier's choice over the GitHub token):
+ * GitHub has started our scheduled runs 6–20 h late every day since 10 Nov,
+ * so at 08:00 the night's jobs are routinely still waiting — 23 failure
+ * emails in 24 mornings. A daily job that ran in the 24 h before its most
+ * recent fire is only LATE (a warning, no email); one with no run in that
+ * window went a whole cycle without running: OVERDUE, the failure email
+ * (`heartbeatStatus`).
  */
 
 export type HeartbeatCadence = "multi-daily" | "daily" | "every-2-days" | "weekly" | "monthly"
@@ -66,6 +74,14 @@ export const HEARTBEAT_JOBS: HeartbeatJob[] = [
  * keeps the 06:53 Monday job in it.
  */
 export const HEARTBEAT_GRACE_MINUTES = 60
+
+/**
+ * A missed daily-or-more-frequent job is only LATE when it logged within this
+ * many hours before its most recent due fire: its previous cycle ran (even
+ * hours late), GitHub just hasn't started this one. No row in that window = a
+ * whole cycle without the job: OVERDUE.
+ */
+export const LATE_TOLERANCE_HOURS = 24
 
 // ── Minimal cron reader (the forms cron.yml uses) ──────────────────────────
 
@@ -154,12 +170,22 @@ export type MissedTask = {
   cadence: HeartbeatCadence
   scheduledAt: Date
   urgent: boolean
+  /** Latest cron_logs row of the task (null: none in the route's lookback). */
+  lastRunAt: Date | null
+  /**
+   * Urgent jobs only: no row in the LATE_TOLERANCE_HOURS before `scheduledAt`,
+   * so a whole cycle went by without the job (false = only late, its previous
+   * cycle ran). A window that opens before the job's activation expects no
+   * previous cycle. Always false for weekly / every-2-days / monthly jobs.
+   */
+  overdue: boolean
 }
 
 /**
  * A job is MISSED when it has no cron_logs row since its most recent due
  * fire. A fire before the job's `activatedAt` (from EXPECTED_TASKS, or the
- * entry's own) is not expected: the job didn't exist yet.
+ * entry's own) is not expected: the job didn't exist yet. A missed urgent job
+ * is OVERDUE when it has no row in the LATE_TOLERANCE_HOURS before that fire.
  */
 export function findMissedTasks(params: {
   now: Date
@@ -174,14 +200,49 @@ export function findMissedTasks(params: {
     const fire = mostRecentDueFire(job.cron, now, graceMinutes)
     if (!fire) continue
     const activatedAt = job.activatedAt ?? activatedAtByTask?.get(job.task)
-    // Invalid date → NaN → comparison false → the fire IS checked (fail loud).
-    if (activatedAt && fire.getTime() < new Date(`${activatedAt}T00:00:00Z`).getTime()) continue
+    // Invalid date → NaN → comparisons false → the fire IS checked and a
+    // previous cycle IS expected (fail loud).
+    const activation = activatedAt ? new Date(`${activatedAt}T00:00:00Z`).getTime() : Number.NaN
+    if (fire.getTime() < activation) continue
     const last = lastRunByTask.get(job.task)
     if (last && last.getTime() >= fire.getTime()) continue
     const cadence = cadenceOf(job.cron)
-    missed.push({ task: job.task, dispatchTask: job.dispatchTask, cadence, scheduledAt: fire, urgent: isUrgentCadence(cadence) })
+    const urgent = isUrgentCadence(cadence)
+    const windowStart = fire.getTime() - LATE_TOLERANCE_HOURS * 3_600_000
+    const ranPreviousCycle = !!last && last.getTime() >= windowStart
+    const firstCycle = activation > windowStart
+    missed.push({
+      task: job.task,
+      dispatchTask: job.dispatchTask,
+      cadence,
+      scheduledAt: fire,
+      urgent,
+      lastRunAt: last ?? null,
+      overdue: urgent && !ranPreviousCycle && !firstCycle,
+    })
   }
   return missed
+}
+
+export type HeartbeatStatus = "success" | "partial" | "error"
+
+/**
+ * "error" (failure email): GitHub Actions down, a re-dispatch refused, or an
+ * OVERDUE job that this run did not re-dispatch. "partial" (no email): jobs
+ * only late or re-dispatched, or weekly / every-2-days / monthly misses.
+ * "success": nothing missed.
+ */
+export function heartbeatStatus(params: {
+  missed: MissedTask[]
+  pipelineDown: boolean
+  dispatchFailed: boolean
+  /** Dispatch tasks this run re-dispatched successfully. */
+  relaunched: ReadonlySet<string>
+}): HeartbeatStatus {
+  const { missed, pipelineDown, dispatchFailed, relaunched } = params
+  if (pipelineDown || dispatchFailed) return "error"
+  if (missed.some((m) => m.overdue && !relaunched.has(m.dispatchTask))) return "error"
+  return missed.length > 0 ? "partial" : "success"
 }
 
 // ── Plain-French wording ───────────────────────────────────────────────────
@@ -190,7 +251,7 @@ const pad = (n: number) => String(n).padStart(2, "0")
 const sameUtcDay = (a: Date, b: Date) =>
   a.getUTCFullYear() === b.getUTCFullYear() && a.getUTCMonth() === b.getUTCMonth() && a.getUTCDate() === b.getUTCDate()
 
-/** « 03:07 » today, « hier 07:47 », else « 16/11 06:53 » (UTC). */
+/** A fire or a run: « 03:07 » today, « hier 07:47 », else « 16/11 06:53 » (UTC). */
 export function fireLabel(fire: Date, now: Date): string {
   const hm = `${pad(fire.getUTCHours())}:${pad(fire.getUTCMinutes())}`
   if (sameUtcDay(fire, now)) return hm
@@ -204,4 +265,20 @@ export function describeMissed(missed: MissedTask[], now: Date): string {
   const allToday = missed.every((m) => sameUtcDay(m.scheduledAt, now))
   const items = missed.map((m, i) => `${m.task} (${i === 0 ? "prévu " : ""}${fireLabel(m.scheduledAt, now)})`)
   return `${allToday ? "Pas encore passés aujourd'hui" : "Pas encore passés"} : ${items.join(", ")}`
+}
+
+/**
+ * « SANS PASSAGE DEPUIS PLUS D'UN JOUR : import (dernier passage 19/12 09:03) »
+ * when a job is overdue, « en retard seulement (passés au cycle précédent) »
+ * when the missed daily jobs are only late, "" otherwise.
+ */
+export function describeLateness(missed: MissedTask[], now: Date): string {
+  const overdue = missed.filter((m) => m.overdue)
+  if (overdue.length > 0) {
+    const items = overdue.map(
+      (m) => `${m.task} (${m.lastRunAt ? `dernier passage ${fireLabel(m.lastRunAt, now)}` : "aucun passage connu"})`,
+    )
+    return `SANS PASSAGE DEPUIS PLUS D'UN JOUR : ${items.join(", ")}`
+  }
+  return missed.some((m) => m.urgent) ? "en retard seulement (passés au cycle précédent)" : ""
 }

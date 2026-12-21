@@ -250,8 +250,10 @@ export const EXPECTED_TASKS: ExpectedTask[] = [
     // Vercel-Cron watchdog. No remediation: if this is stale, Vercel
     // Cron itself isn't firing — that needs a human, not a re-poke
     // (re-running the check would just paper over the gap). A "partial"
-    // means only weekly / every-2-days / monthly jobs were missed (a missed
-    // daily job logs "error"); the heartbeat re-dispatches them itself.
+    // means the missed jobs were only late (they ran in their previous
+    // cycle), re-dispatched, or weekly-type; an "error" means a daily job
+    // went a whole cycle without running, a dispatch failed or the pipeline
+    // is down (`heartbeatStatus` in heartbeat-schedule.ts).
     task: "heartbeat",
     staleAfterHours: 50,
     allowRepeatedPartial: true,

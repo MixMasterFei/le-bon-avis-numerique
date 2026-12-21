@@ -5,9 +5,11 @@ import { describe, expect, it } from "vitest"
 import {
   HEARTBEAT_JOBS,
   cadenceOf,
+  describeLateness,
   describeMissed,
   findMissedTasks,
   fireLabel,
+  heartbeatStatus,
   mostRecentDueFire,
   parseCron,
 } from "@/lib/heartbeat-schedule"
@@ -91,6 +93,8 @@ describe("findMissedTasks", () => {
     expect(missed.map((m) => m.task)).toEqual(["import", "enrich"])
     expect(missed.every((m) => m.urgent)).toBe(true)
     expect(missed[0]).toMatchObject({ dispatchTask: "import", cadence: "daily", scheduledAt: at("2026-11-23T03:07:00Z") })
+    // Missed, but only late: Sunday's runs happened.
+    expect(missed.every((m) => !m.overdue)).toBe(true)
   })
 
   it("maps cron_logs tasks to cron.yml dispatch names", () => {
@@ -148,6 +152,107 @@ describe("findMissedTasks", () => {
     // The entry's own activatedAt wins (jobs absent from EXPECTED_TASKS).
     const jobs = [{ task: "x", dispatchTask: "x", cron: "7 3 * * *", activatedAt: "2026-11-30" }]
     expect(findMissedTasks({ now, lastRunByTask: new Map(), jobs })).toEqual([])
+  })
+})
+
+describe("late vs overdue", () => {
+  // 21 Dec 2026 08:00, as logged: GitHub started yesterday's runs ~6 h late
+  // and today's had not started yet — the 23rd failure email in 24 mornings.
+  const now = at("2026-12-21T08:00:14Z")
+  const noDispatch = { pipelineDown: false, dispatchFailed: false, relaunched: new Set<string>() }
+  function dec21Runs() {
+    const runs = allRanExcept(
+      now,
+      "import",
+      "release-status",
+      "enrich",
+      "news-discover",
+      "homepage-watch",
+      "family-content-agent",
+      "games-top-names",
+    )
+    runs.set("import", at("2026-12-20T09:14:00Z"))
+    runs.set("release-status", at("2026-12-20T09:14:00Z"))
+    runs.set("enrich", at("2026-12-20T10:04:00Z"))
+    runs.set("news-discover", at("2026-12-21T05:43:00Z"))
+    runs.set("homepage-watch", at("2026-12-19T09:00:00Z"))
+    runs.set("family-content-agent", at("2026-12-14T19:00:00Z"))
+    runs.set("games-top-names", at("2026-12-14T19:05:00Z"))
+    return runs
+  }
+  const find = (missed: ReturnType<typeof findMissedTasks>, task: string) => missed.find((m) => m.task === task)
+
+  it("a daily job that ran in its previous cycle is only late: a partial, no email", () => {
+    const missed = findMissedTasks({ now, lastRunByTask: dec21Runs() })
+    expect(missed.map((m) => m.task)).toEqual([
+      "import",
+      "release-status",
+      "enrich",
+      "news-discover",
+      "homepage-watch",
+      "family-content-agent",
+      "games-top-names",
+    ])
+    expect(missed.filter((m) => m.overdue)).toEqual([])
+    expect(missed[0]).toMatchObject({ urgent: true, overdue: false, lastRunAt: at("2026-12-20T09:14:00Z") })
+    expect(heartbeatStatus({ missed, ...noDispatch })).toBe("partial")
+    expect(describeLateness(missed, now)).toBe("en retard seulement (passés au cycle précédent)")
+  })
+
+  it("no run for a whole cycle is overdue: the failure email, unless re-dispatched now", () => {
+    const runs = dec21Runs()
+    runs.set("import", at("2026-12-19T09:03:00Z")) // nothing at all on 20 Dec
+    const missed = findMissedTasks({ now, lastRunByTask: runs })
+    expect(missed.filter((m) => m.overdue).map((m) => m.task)).toEqual(["import"])
+    expect(heartbeatStatus({ missed, ...noDispatch })).toBe("error")
+    expect(describeLateness(missed, now)).toBe("SANS PASSAGE DEPUIS PLUS D'UN JOUR : import (dernier passage 19/12 09:03)")
+    expect(heartbeatStatus({ missed, ...noDispatch, relaunched: new Set(["import"]) })).toBe("partial")
+  })
+
+  it("the window is the 24 h before the most recent fire, edge included", () => {
+    const runs = dec21Runs()
+    runs.set("import", at("2026-12-20T03:07:00Z"))
+    expect(find(findMissedTasks({ now, lastRunByTask: runs }), "import")?.overdue).toBe(false)
+    runs.set("import", at("2026-12-20T03:06:59Z"))
+    expect(find(findMissedTasks({ now, lastRunByTask: runs }), "import")?.overdue).toBe(true)
+  })
+
+  it("news (4 runs a day): overdue only after a whole day without one", () => {
+    const day = at("2026-12-14T08:00:00Z")
+    const runs = allRanExcept(day, "news-discover")
+    runs.set("news-discover", at("2026-12-13T21:40:00Z")) // the only run of 13 Dec, hours late
+    expect(findMissedTasks({ now: day, lastRunByTask: runs })).toMatchObject([{ task: "news-discover", overdue: false }])
+    runs.set("news-discover", at("2026-12-13T05:00:00Z")) // nothing since 13 Dec 06:17
+    expect(findMissedTasks({ now: day, lastRunByTask: runs })).toMatchObject([{ task: "news-discover", overdue: true }])
+  })
+
+  it("no row at all is overdue, unless the job's first cycle is still running", () => {
+    const runs = dec21Runs()
+    runs.delete("import")
+    const never = find(findMissedTasks({ now, lastRunByTask: runs }), "import")!
+    expect(never).toMatchObject({ overdue: true, lastRunAt: null })
+    expect(describeLateness([never], now)).toBe("SANS PASSAGE DEPUIS PLUS D'UN JOUR : import (aucun passage connu)")
+    // Activated today: no 20 Dec cycle was expected, its first run is only late.
+    const today = findMissedTasks({ now, lastRunByTask: runs, activatedAtByTask: new Map([["import", "2026-12-21"]]) })
+    expect(find(today, "import")?.overdue).toBe(false)
+    const yesterday = findMissedTasks({ now, lastRunByTask: runs, activatedAtByTask: new Map([["import", "2026-12-20"]]) })
+    expect(find(yesterday, "import")?.overdue).toBe(true)
+  })
+
+  it("weekly-type misses are never overdue, however old", () => {
+    const runs = dec21Runs()
+    runs.delete("games-top-names")
+    const weeklyOnly = findMissedTasks({ now, lastRunByTask: runs }).filter((m) => !m.urgent)
+    expect(find(weeklyOnly, "games-top-names")).toMatchObject({ overdue: false, lastRunAt: null })
+    expect(heartbeatStatus({ missed: weeklyOnly, ...noDispatch })).toBe("partial")
+    expect(describeLateness(weeklyOnly, now)).toBe("")
+  })
+
+  it("pipeline down or a refused re-dispatch stays an error; nothing missed is a success", () => {
+    const missed = findMissedTasks({ now, lastRunByTask: dec21Runs() })
+    expect(heartbeatStatus({ missed, ...noDispatch, pipelineDown: true })).toBe("error")
+    expect(heartbeatStatus({ missed, ...noDispatch, dispatchFailed: true })).toBe("error")
+    expect(heartbeatStatus({ missed: [], ...noDispatch })).toBe("success")
   })
 })
 

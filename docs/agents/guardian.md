@@ -49,25 +49,29 @@
 ## Open work (2026-11-27)
 - **Heartbeat names every missed job and re-dispatches it** (approved by Xavier after 22–23
   Nov, when GitHub delayed/dropped scheduled runs 6–9 h and the old canary rule said
-  « success »). Local branch, not pushed. `src/lib/heartbeat-schedule.ts` (jobs pinned to
+  « success »). Shipped 27 Nov 2026. `src/lib/heartbeat-schedule.ts` (jobs pinned to
   cron.yml by a test) + `src/lib/heartbeat-dispatch.ts` (allow-list, cap 6, 20 h dedup,
   production only, kill switch `HEARTBEAT_AUTODISPATCH`).
-  - **Waiting on Xavier:** create `GITHUB_DISPATCH_TOKEN` and add it to Vercel Production —
-    steps in [heartbeat-token.md](heartbeat-token.md). Until then the heartbeat only names
-    the missed jobs.
+  - **Late is not overdue (21 Dec 2026).** Without the token the heartbeat failed 23
+    mornings out of 24 (28 Nov – 21 Dec), every time for jobs that were only late (GitHub
+    started them ~6 h late, 14–20 h on 13–15 Dec). Xavier chose to change the rule rather
+    than create the token: a daily job that ran in the 24 h before its fire is only *late*
+    (`partial`, no email); the error email is kept for an *overdue* job (no run for a whole
+    cycle), a failed dispatch or a pipeline down (`heartbeatStatus`). The token stays
+    optional — it would make the night's jobs run around 08:30 UTC — steps in
+    [heartbeat-token.md](heartbeat-token.md).
   - The delay is chronic, not a one-off: from 10 to 23 Nov import logged ~10:00–12:15 UTC
     (fired 03:07), enrich ~11:25–14:30 (04:11), the supervisor ~14:30–19:30 (07:47). With
     the token, import / release-status / enrich will be re-dispatched every morning. The
     late scheduled run is then skipped by cron.yml's `late-guard` job
     (`GET /api/cron/already-ran`, `src/lib/late-run-guard.ts`; a skip writes nothing to
     cron_logs), so enrichment is not paid twice. When every missed daily job was relaunched
-    the heartbeat logs `partial` (no email); `error` stays for a failed dispatch, a missing
-    token or a pipeline down — so **until the token is in Vercel, expect an error email
-    every morning.**
+    the heartbeat logs `partial` (no email); `error` stays for a failed dispatch, an
+    overdue job or a pipeline down.
   - Watch after the first week: the Actions tab should show « Late scheduled run guard »
     then the late jobs as skipped. If the guard ever fails, jobs run anyway (fail open).
-  - The supervisor sees the heartbeat's "error" too and repeats it in its digest; no
-    remediation exists for `heartbeat`, so it is noise, not an action.
+  - The supervisor repeats a heartbeat `error` in its digest (no remediation exists for
+    `heartbeat`). Since 21 Dec that error means a job really went a day without running.
 
 ## Earlier (2026-11-07)
 - **F01 + F08 (assessment of 7 Nov)** on local branch `guardian/f01-f08`, waiting for the
