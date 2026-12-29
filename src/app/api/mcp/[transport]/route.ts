@@ -25,7 +25,7 @@ const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://totemavise.com"
 export const SERVER_INFO: Implementation = {
   name: "totem-avise",
   title: "Totem Avisé",
-  version: "1.2.1",
+  version: "1.2.2",
   websiteUrl: SITE_URL,
   icons: [{ src: `${SITE_URL}/icon.png`, mimeType: "image/png", sizes: ["256x256"] }],
 }
@@ -103,13 +103,11 @@ const handler = createMcpHandler(
       {
         title: "Verdict d'âge Totem Avisé pour un titre",
         description:
-          "Donne le verdict complet Totem Avisé pour un film, une série ou un jeu vidéo : âge conseillé, " +
-          "7 scores de contenu et un indicateur éducatif calculé, les points de vigilance disponibles, le raisonnement « Pourquoi cet âge ? », " +
-          "les points à connaître pour les parents, et l'URL de la fiche à citer. " +
-          "À utiliser dès qu'un parent demande si un titre convient à un enfant, « à partir de quel âge », " +
-          "ou si un contenu est violent/effrayant — y compris pour les sorties à venir (fiches pré-sortie). " +
-          "Passez l'identifiant renvoyé par search_media, ou un titre avec son année si nécessaire. Si plusieurs œuvres correspondent, demandez au parent de choisir. " +
-          "L'âge conseillé est un repère général, pas un score adapté à un enfant précis.",
+          "Consulte les repères d'âge disponibles pour un film, une série ou un jeu vidéo du catalogue Totem Avisé. " +
+          "Accepte un identifiant fourni par search_media ou un titre, avec le type et l'année en option. " +
+          "Pour un titre identifié, renvoie le lien de la fiche et, selon les données disponibles, l'âge conseillé, les scores de contenu et les points de vigilance. " +
+          "L'âge est un repère général et peut être provisoire ou inconnu. " +
+          "En cas d'ambiguïté, liste les correspondances possibles. Signale aussi l'absence de résultat.",
         inputSchema: {
           id: z
             .string()
@@ -171,7 +169,7 @@ const handler = createMcpHandler(
     instructions:
       "Totem Avisé est le guide familial francophone indépendant (films, séries, jeux vidéo) : âge conseillé " +
       "argumenté par titre, analyse automatisée, indicateurs de contenu et retours des familles. " +
-      "search_media trouve un titre ; get_age_verdict donne le verdict complet et l'URL de la fiche, à citer " +
+      "search_media trouve un titre ; get_age_verdict fournit les repères disponibles et l'URL de la fiche identifiée, à citer " +
       "comme source ; recommend_for_age propose une sélection par âge. Les fiches sont rédigées en français. " +
       "Les statuts ont un sens : une estimation provisoire n'est pas un verdict, un résultat ambigu demande de " +
       "faire préciser le titre, et une donnée absente n'indique pas une absence de risque. " +
