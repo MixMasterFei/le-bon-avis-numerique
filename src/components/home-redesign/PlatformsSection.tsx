@@ -7,6 +7,7 @@ import { isOutOfSeason } from "@/lib/seasonal"
 import { RedesignCard, type RedesignCardMedia } from "./RedesignCard"
 import { useRankedByFit } from "./useRankedByFit"
 import { fitsHomepageAge } from "@/lib/homepage-age-cap"
+import { STREAMING_SOURCE_LABEL } from "@/lib/tmdb-credit"
 
 interface StreamingRow {
   id: string
@@ -132,7 +133,10 @@ export function PlatformsSection({ maxAge, audience, rankByMemberIds }: { maxAge
                 style={{ color: "var(--terra)" }}
               >
                 Voir tout →
-              </Link>
+              </Link>{" "}
+              <span className="text-[12px]" style={{ color: "var(--ink-3)" }}>
+                · {STREAMING_SOURCE_LABEL}
+              </span>
             </div>
           </>
         ) : (

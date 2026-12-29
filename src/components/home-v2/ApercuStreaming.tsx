@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { ApercuMediaCard, type ApercuCardMedia } from "./ApercuMediaCard"
 import { APERCU_PALETTE } from "./apercuTheme"
+import { STREAMING_SOURCE_LABEL } from "@/lib/tmdb-credit"
 
 interface Provider {
   id: string
@@ -144,7 +145,7 @@ export function ApercuStreaming({ serifClass }: { serifClass: string }) {
           >
             <span>
               {total.toLocaleString("fr-FR")} titres disponibles sur{" "}
-              {selected.label}
+              {selected.label} · {STREAMING_SOURCE_LABEL}
             </span>
             <Link
               href={`/films/recherche?platforms=${encodeURIComponent(selected.filter)}&maxAge=10`}

@@ -9,6 +9,7 @@ import { Play, Share2, Heart, Clapperboard, Calendar } from "lucide-react"
 import { useFamilyFitData, useExtrasData } from "@/components/media/FicheDataContext"
 import { familyFitBandFromLevel, type FamilyFitBand } from "@/lib/family-fit-display"
 import { ageBadgeLabel, ageSentenceLabel } from "@/lib/age-label"
+import { STREAMING_SOURCE_LABEL } from "@/lib/tmdb-credit"
 
 // Prototype status colours (green / blue / warn / coral).
 const BAND_CHIP: Record<FamilyFitBand, { bg: string; border: string; text: string; mark: string }> = {
@@ -279,6 +280,14 @@ export function MediaDashboardBar({
                           {prov.provider_name}
                         </span>
                       ))}
+                      {flatrate.length > 0 && (
+                        <span
+                          className="self-center whitespace-nowrap text-[10px]"
+                          style={{ color: "var(--color-ink2)" }}
+                        >
+                          {STREAMING_SOURCE_LABEL}
+                        </span>
+                      )}
                     </>
                   )}
                 </div>
