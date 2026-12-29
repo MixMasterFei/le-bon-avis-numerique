@@ -4,6 +4,8 @@ import Image from "next/image"
 import { auth } from "@/lib/auth"
 import { APERCU_PALETTE } from "@/components/home-v2/apercuTheme"
 import {
+  JUSTWATCH_NOTICE_FR,
+  JUSTWATCH_SITE_URL,
   TMDB_BRAND_DARK,
   TMDB_LOGO_HEIGHT,
   TMDB_LOGO_SRC,
@@ -350,6 +352,17 @@ export default async function AProposPage() {
               </p>
               <p lang="en">{TMDB_NOTICE_EN}</p>
               <p>{TMDB_NOTICE_FR}</p>
+              <p>
+                {JUSTWATCH_NOTICE_FR}{" "}
+                <a
+                  href={JUSTWATCH_SITE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline underline-offset-2"
+                >
+                  Voir JustWatch
+                </a>
+              </p>
             </div>
           </div>
         </div>

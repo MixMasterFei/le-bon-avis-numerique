@@ -50,8 +50,10 @@ consent, unlike the audience tools, so the totals are complete.
    - **Attribution: done (17 Dec 2026, approved by Xavier).** Logo and notice in
      the « Crédits » section of `/a-propos`, French notice in the footer of every
      page (`src/lib/tmdb-credit.ts`).
-   - **JustWatch: not credited, Xavier's decision (17 Dec 2026).** TMDB's docs
-     say they revoke API access over it; the risk is accepted.
+   - **JustWatch: credited since 29 Dec 2026 (approved by Xavier).** Next to
+     every list of platforms, in the footer and in the credits.
+   - **MCP connector paused on 29 Dec 2026** (`MCP_SERVER=off`, `/assistants-ia`
+     hidden) until TMDB answers in writing about AI use.
    - **Commercial agreement: not asked yet.** Xavier isn't ready to pay; asking
      commits to nothing, so write when he decides to.
 2. **Québec layer: done on 19 Dec 2026 (see « Done »); what is left.**

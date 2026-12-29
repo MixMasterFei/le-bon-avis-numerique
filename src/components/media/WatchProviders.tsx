@@ -5,6 +5,7 @@ import Image from "next/image"
 import { ChevronDown, ChevronUp, Play, ShoppingCart, Gift, Clapperboard } from "lucide-react"
 import type { TMDBWatchProviderResult, TMDBVideo } from "@/lib/tmdb"
 import { getProviderLogoUrl } from "@/lib/tmdb"
+import { STREAMING_SOURCE_LABEL } from "@/lib/tmdb-credit"
 
 // Deduplicate providers that are variants of the same service (e.g. Netflix, Netflix basic with Ads)
 function deduplicateProviders(
@@ -133,6 +134,10 @@ export function WatchProviders({ providers, trailer, inTheaters = false, classNa
           </button>
         )}
       </div>
+
+      {hasProviders && (
+        <p className="mt-1.5 text-[11px] text-gray-400">{STREAMING_SOURCE_LABEL}</p>
+      )}
 
       {/* Expanded Section */}
       {isExpanded && hasProviders && (

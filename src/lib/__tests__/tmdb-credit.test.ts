@@ -4,6 +4,8 @@ import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import {
   CREDITS_HREF,
+  JUSTWATCH_NOTICE_FR,
+  STREAMING_SOURCE_LABEL,
   TMDB_LOGO_HEIGHT,
   TMDB_LOGO_SRC,
   TMDB_LOGO_WIDTH,
@@ -38,6 +40,22 @@ describe("TMDB credit (API terms § 3, approved by Xavier on 17 Dec 2026)", () =
     for (const piece of ["{TMDB_NOTICE_EN}", "{TMDB_NOTICE_FR}", "src={TMDB_LOGO_SRC}"]) {
       expect(about).toContain(piece)
     }
+  })
+
+  it("credits JustWatch wherever platforms are listed (approved 29 Dec 2026)", () => {
+    expect(STREAMING_SOURCE_LABEL).toBe("Source : JustWatch")
+    expect(JUSTWATCH_NOTICE_FR).toContain("JustWatch")
+    for (const file of [
+      "src/components/media-v3/DashboardWhereToWatch.tsx",
+      "src/components/media/WatchProviders.tsx",
+      "src/components/media/MediaDashboardBar.tsx",
+      "src/components/home-redesign/PlatformsSection.tsx",
+      "src/components/home-v2/ApercuStreaming.tsx",
+    ]) {
+      expect(read(file), file).toContain("{STREAMING_SOURCE_LABEL}")
+    }
+    expect(read("src/components/layout/SiteFooter.tsx")).toContain("{JUSTWATCH_NOTICE_FR}")
+    expect(read("src/app/a-propos/page.tsx")).toContain("{JUSTWATCH_NOTICE_FR}")
   })
 
   it("ships the official logo untouched, with no script and the size it is drawn at", () => {

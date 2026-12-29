@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { useExtrasData } from "@/components/media/FicheDataContext"
+import { STREAMING_SOURCE_LABEL } from "@/lib/tmdb-credit"
 
 /**
  * "Où regarder" card for the V3 dashboard: a segmented Location / Achat ·
@@ -152,6 +153,11 @@ export function DashboardWhereToWatch({ mediaId, mediaType }: { mediaId: string;
         <ProviderRows providers={streaming} />
       ) : (
         <ProviderRows providers={location} />
+      )}
+      {!loading && (current === "streaming" || current === "location") && (
+        <p className="mt-2 text-[10.5px]" style={{ color: "var(--f-muted)" }}>
+          {STREAMING_SOURCE_LABEL}
+        </p>
       )}
     </>
   )

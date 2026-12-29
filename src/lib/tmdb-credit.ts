@@ -8,9 +8,11 @@
  * site footer (`SiteFooter`, French notice + link) and the « Crédits » section
  * of /a-propos (logo + English original + French).
  *
- * JustWatch is deliberately NOT credited (Xavier's decision, 17 Dec 2026),
- * although TMDB's documentation asks for it on the streaming-availability data.
- * Ask him before adding it.
+ * JustWatch (approved by Xavier on 29 Dec 2026, reversing 17 Dec): the
+ * streaming-availability data comes from JustWatch through TMDB, whose docs
+ * require the credit and say they revoke API access otherwise. Shown next to
+ * the platforms wherever we list them (`STREAMING_SOURCE_LABEL`), in the footer
+ * (which covers the platform filters of the listing pages) and in the credits.
  */
 
 /** Word for word from TMDB's terms, with « website » chosen in the bracket. */
@@ -33,3 +35,12 @@ export const TMDB_SITE_URL = "https://www.themoviedb.org"
 
 /** Where the footer line points: the « Crédits » section of the about page. */
 export const CREDITS_HREF = "/a-propos#credits"
+
+/** Next to every list of streaming / rental platforms. */
+export const STREAMING_SOURCE_LABEL = "Source : JustWatch"
+
+/** Footer and credits sentence. */
+export const JUSTWATCH_NOTICE_FR =
+  "Les disponibilités en streaming, à la location et à l'achat proviennent de JustWatch."
+
+export const JUSTWATCH_SITE_URL = "https://www.justwatch.com/fr"
