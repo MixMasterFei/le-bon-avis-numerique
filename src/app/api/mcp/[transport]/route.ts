@@ -105,6 +105,7 @@ const handler = createMcpHandler(
         description:
           "Consulte les repères d'âge disponibles pour un film, une série ou un jeu vidéo du catalogue Totem Avisé. " +
           "Accepte un identifiant fourni par search_media ou un titre, avec le type et l'année en option. " +
+          "À utiliser quand un parent demande à partir de quel âge un titre convient, ou s'il contient de la violence. " +
           "Pour un titre identifié, renvoie le lien de la fiche et, selon les données disponibles, l'âge conseillé, les scores de contenu et les points de vigilance. " +
           "L'âge est un repère général et peut être provisoire ou inconnu. " +
           "En cas d'ambiguïté, liste les correspondances possibles. Signale aussi l'absence de résultat.",
