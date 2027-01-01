@@ -50,18 +50,21 @@ export const QUIZ_SOFT_DISLIKE_GENRES = [
   "Mystère",
 ] as const
 
-/** Subset of enrich VALID_TOPICS — parent-facing "themes to avoid". */
+/**
+ * Parent-facing "themes to avoid". Each one must filter something: a catalogue
+ * topic (enrich VALID_TOPICS) or a warning listed in AVOID_TOPIC_WARNINGS
+ * (test-enforced). « Mort d'un parent » and « Religion » were removed on 1 Jan
+ * 2027: no title carries either, so ticking them did nothing.
+ */
 export const QUIZ_AVOID_TOPICS = [
   "Guerre",
   "Deuil",
   "Divorce",
   "Harcèlement",
   "Premiers amours",
-  "Mort d'un parent",
   "Maladie grave",
   "Drogue",
   "Suicide",
-  "Religion",
 ] as const
 
 /** Quick-pick interests → FamilyMember.interests (matches enrich topics). */

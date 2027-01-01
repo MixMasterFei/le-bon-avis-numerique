@@ -7,7 +7,6 @@ import {
   applyFitGuardrails,
   clampScore,
   computeAgeScore,
-  computeAvoidScore,
   computeGenreScore,
   computeInterestsScore,
   computeMatureContentPenalty,
@@ -50,6 +49,7 @@ import {
   DISMISSAL_REACTIONS,
 } from "@/lib/reaction-affinity"
 import { genresWithHorrorTheme } from "@/lib/disliked-genres"
+import { avoidTopicScore } from "@/lib/avoid-topics"
 
 // ---------------------------------------------------------------------------
 // Family Fit API
@@ -597,7 +597,10 @@ export async function GET(
         }
       )
       const genreScore = computeGenreScore(genresWithHorrorTheme(media), member.favoriteGenres, member.dislikedGenres)
-      const avoidScore = computeAvoidScore(media.topics, eff.avoidTopics)
+      const avoidScore = avoidTopicScore(
+        { topics: media.topics, sensitiveWarnings: media.contentMetrics?.sensitiveWarnings },
+        eff.avoidTopics,
+      )
       const toneScore = computeToneScore(
         (metrics.toneTags ?? []) as string[],
         (metrics.pacing ?? null) as string | null,

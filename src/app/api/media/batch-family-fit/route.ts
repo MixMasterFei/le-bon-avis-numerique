@@ -9,7 +9,6 @@ import {
   capCatalogCardFitLevel,
   clampScore,
   computeAgeScore,
-  computeAvoidScore,
   computeGenreScore,
   computeInterestsScore,
   computeMatureContentPenalty,
@@ -47,6 +46,7 @@ import {
   DISMISSAL_REACTIONS,
 } from "@/lib/reaction-affinity"
 import { genresWithHorrorTheme } from "@/lib/disliked-genres"
+import { avoidedTopicsIn, avoidTopicScore } from "@/lib/avoid-topics"
 
 // ---------------------------------------------------------------------------
 // Batch Family Fit API
@@ -229,6 +229,7 @@ export async function POST(request: NextRequest) {
     for (const media of mediaItems) {
       const metrics = media.contentMetrics ?? DEFAULT_FIT_METRICS
       const toneTags = (metrics.toneTags ?? []) as string[]
+      const mediaForAvoid = { topics: media.topics, sensitiveWarnings: media.contentMetrics?.sensitiveWarnings }
 
       const contentAnalysisHidden = shouldHideContentAnalysis({
         releaseDate: media.releaseDate,
@@ -341,7 +342,7 @@ export async function POST(request: NextRequest) {
             { sensitivityViolence: eff.sensitivityViolence, sensitivitySexual: eff.sensitivitySexual, sensitivityLanguage: eff.sensitivityLanguage, sensitivitySubstances: eff.sensitivitySubstances }
           )
           genreScore = computeGenreScore(genresWithHorrorTheme(media), member.favoriteGenres, member.dislikedGenres)
-          avoidScore = computeAvoidScore(media.topics, eff.avoidTopics)
+          avoidScore = avoidTopicScore(mediaForAvoid, eff.avoidTopics)
           const toneScore = computeToneScore(
             (metrics.toneTags ?? []) as string[],
             (metrics.pacing ?? null) as string | null,
@@ -488,9 +489,8 @@ export async function POST(request: NextRequest) {
             // which dislike/avoid topic was responsible.
             const normalise = (s: string) => s.toLowerCase().trim()
             const mediaGenresLc = genresWithHorrorTheme(media).map(normalise)
-            const mediaTopicsLc = media.topics.map(normalise)
             const dislikedHit = member.dislikedGenres.find((g) => mediaGenresLc.includes(normalise(g)))
-            const avoidHit = eff.avoidTopics.find((t) => mediaTopicsLc.includes(normalise(t)))
+            const avoidHit = avoidedTopicsIn(mediaForAvoid, eff.avoidTopics)[0]
             let why: string
             if (dislikedHit) why = `genre rejeté : ${dislikedHit}`
             else if (avoidHit) why = `sujet à éviter : ${avoidHit}`

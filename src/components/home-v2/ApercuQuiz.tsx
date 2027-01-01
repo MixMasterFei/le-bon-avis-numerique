@@ -30,14 +30,12 @@ const PREFERENCE_OPTIONS = [
 ]
 
 const SUGGESTED_AVOID_TOPICS = [
-  "Mort d'un parent",
   "Maladie grave",
   "Divorce",
   "Harcèlement",
   "Drogue",
   "Suicide",
   "Guerre",
-  "Religion",
 ]
 
 type StepId =

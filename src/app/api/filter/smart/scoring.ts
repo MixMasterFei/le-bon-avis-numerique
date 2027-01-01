@@ -1,5 +1,6 @@
 import { getMemberAge } from "@/lib/age-utils"
 import { dislikedGenresForHardExclusion, genresWithHorrorTheme, horrorThemeExclusion } from "@/lib/disliked-genres"
+import { avoidedTopicsIn } from "@/lib/avoid-topics"
 
 // A matched avoid-topic floors the per-member score to this value so any
 // realistic minScore (tonight uses 55, /films smart filter 50+) hides it —
@@ -37,6 +38,7 @@ export interface MediaForScoring {
   genres: string[]
   topics: string[]
   emotionalThemes: string[]
+  sensitiveWarnings: string[]
 }
 
 export interface WhereClauseInput {
@@ -270,12 +272,13 @@ export function calculateMemberScore(
   // Avoided topics are a HARD gate everywhere else (computeAvoidScore floors
   // to 0; recommendations/family also excludes them in SQL). This path used a
   // soft −25 that a high-taste title could survive, AND an exact case-sensitive
-  // match — so the quiz literal "Guerre" missed a stored "guerre". Normalise
-  // (lowercase/trim) like computeAvoidScore and floor the score so minScore
+  // match — so the quiz literal "Guerre" missed a stored "guerre". Share
+  // the other routes' check (avoidedTopicsIn) and floor the score so minScore
   // hides it.
-  const normaliseTag = (s: string) => s.toLowerCase().trim()
-  const avoidMediaTagSet = new Set([...media.topics, ...media.genres].map(normaliseTag))
-  const avoidedTopicsFound = member.avoidTopics.filter((t) => avoidMediaTagSet.has(normaliseTag(t)))
+  const avoidedTopicsFound = avoidedTopicsIn(
+    { topics: [...media.topics, ...media.genres], sensitiveWarnings: media.sensitiveWarnings },
+    member.avoidTopics,
+  )
   if (avoidedTopicsFound.length > 0) {
     score = Math.min(score, AVOID_TOPIC_FLOOR)
     concerns.push(`Thème à éviter: ${avoidedTopicsFound.join(", ")}`)
