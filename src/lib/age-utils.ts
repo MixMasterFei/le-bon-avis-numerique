@@ -23,7 +23,9 @@ export function getAgeCategory(age: number): AgeCategory {
 /**
  * Calculate member's age from birth year and optional birth month.
  * With birthMonth, returns precise age (accounts for whether birthday has passed this year).
- * Without birthMonth, falls back to year-only approximation.
+ * Without birthMonth, returns the YOUNGER of the two possible ages: the year
+ * alone would make every child one year older on 1 January (a 15-year-old got
+ * 16+ titles on 1 Jan 2027). Never negative.
  */
 export function getMemberAge(birthYear: number | null, birthMonth?: number | null): number | null {
   if (!birthYear) return null
@@ -33,7 +35,7 @@ export function getMemberAge(birthYear: number | null, birthMonth?: number | nul
   if (birthMonth != null && birthMonth >= 1 && birthMonth <= 12) {
     // Birthday hasn't happened yet this year → subtract 1
     const currentMonth = now.getMonth() + 1 // 1-indexed
-    return currentMonth < birthMonth ? yearDiff - 1 : yearDiff
+    return Math.max(0, currentMonth < birthMonth ? yearDiff - 1 : yearDiff)
   }
-  return yearDiff
+  return Math.max(0, yearDiff - 1)
 }

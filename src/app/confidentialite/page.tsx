@@ -12,7 +12,7 @@ export const metadata = {
 }
 
 export default function ConfidentialitePage() {
-  const lastUpdate = "12 décembre 2026"
+  const lastUpdate = "1er janvier 2027"
   const { contactEmail } = LEGAL_IDENTITY
 
   return (
@@ -99,7 +99,7 @@ export default function ConfidentialitePage() {
             <h4 className="font-semibold mt-4">3.2 Données relatives aux membres de la famille</h4>
             <ul>
               <li>Prénoms des enfants (optionnel)</li>
-              <li>Année de naissance des enfants (pour les recommandations par âge)</li>
+              <li>Mois et année de naissance des enfants (pour les recommandations par âge)</li>
               <li>Réactions des enfants aux contenus (aimé, pas aimé, trop effrayant, etc.)</li>
             </ul>
 

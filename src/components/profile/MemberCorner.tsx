@@ -60,6 +60,7 @@ import { AvatarPicker, defaultAvatarValue, type AvatarValue } from "@/components
 import { toMediaRouteId } from "@/lib/media-route"
 import { hasActionablePreferences, isProfileComplete } from "@/lib/family-fit-score"
 import type { MediaType } from "@/lib/types"
+import { BIRTH_MONTHS_FR, BIRTH_MONTH_REQUIRED_MESSAGE, isBirthMonthMissing, parseBirthMonth } from "@/lib/birth-date"
 import { cn, formatAgeFromBirthYear, formatRelativeTimeFr } from "@/lib/utils"
 
 // ---------------------------------------------------------------------------
@@ -86,6 +87,7 @@ interface MemberData {
   id: string
   name: string
   birthYear: number | null
+  birthMonth: number | null
   avatarEmoji: string
   avatarStyle?: string | null
   avatarSeed?: string | null
@@ -168,6 +170,7 @@ export function MemberCorner({ memberId }: MemberCornerProps) {
   const [editing, setEditing] = useState(false)
   const [editName, setEditName] = useState("")
   const [editBirthYear, setEditBirthYear] = useState("")
+  const [editBirthMonth, setEditBirthMonth] = useState("")
   const [editAvatar, setEditAvatar] = useState("")
   const [editAvatarValue, setEditAvatarValue] = useState<AvatarValue>(defaultAvatarValue())
   const [savingProfile, setSavingProfile] = useState(false)
@@ -202,6 +205,7 @@ export function MemberCorner({ memberId }: MemberCornerProps) {
           id: fm.id,
           name: fm.name,
           birthYear: fm.birthYear,
+          birthMonth: fm.birthMonth ?? null,
           avatarEmoji: fm.avatarEmoji,
           avatarStyle: fm.avatarStyle ?? null,
           avatarSeed: fm.avatarSeed ?? null,
@@ -251,13 +255,14 @@ export function MemberCorner({ memberId }: MemberCornerProps) {
     )
   }
 
-  const memberAge = member.birthYear != null ? formatAgeFromBirthYear(member.birthYear) : null
+  const memberAge = member.birthYear != null ? formatAgeFromBirthYear(member.birthYear, member.birthMonth) : null
 
   // ---------- Handlers ----------
 
   const startEditing = () => {
     setEditName(member.name)
     setEditBirthYear(member.birthYear?.toString() ?? "")
+    setEditBirthMonth(member.birthMonth?.toString() ?? "")
     setEditAvatar(member.avatarEmoji)
     if (member.avatarStyle && member.avatarSeed) {
       setEditAvatarValue({ style: member.avatarStyle, seed: member.avatarSeed, options: member.avatarOptions ?? undefined })
@@ -268,6 +273,7 @@ export function MemberCorner({ memberId }: MemberCornerProps) {
   }
 
   const saveProfile = async () => {
+    if (isBirthMonthMissing(editBirthYear, editBirthMonth)) return
     setSavingProfile(true)
     try {
       const res = await fetch(`/api/user/family/${memberId}`, {
@@ -276,6 +282,7 @@ export function MemberCorner({ memberId }: MemberCornerProps) {
         body: JSON.stringify({
           name: editName.trim() || member.name,
           birthYear: editBirthYear ? parseInt(editBirthYear) : null,
+          birthMonth: editBirthYear ? parseBirthMonth(editBirthMonth) : null,
           avatarEmoji: editAvatar,
           avatarStyle: editAvatarValue.style,
           avatarSeed: editAvatarValue.seed,
@@ -288,6 +295,7 @@ export function MemberCorner({ memberId }: MemberCornerProps) {
           ...prev,
           name: data.familyMember.name,
           birthYear: data.familyMember.birthYear,
+          birthMonth: data.familyMember.birthMonth ?? null,
           avatarEmoji: data.familyMember.avatarEmoji,
           avatarStyle: data.familyMember.avatarStyle ?? null,
           avatarSeed: data.familyMember.avatarSeed ?? null,
@@ -542,6 +550,15 @@ export function MemberCorner({ memberId }: MemberCornerProps) {
                         {memberAge != null ? memberAge : "Âge non renseigné"}
                         {member.birthYear != null && ` (né en ${member.birthYear})`}
                       </p>
+                      {isBirthMonthMissing(member.birthYear, member.birthMonth) && (
+                        <button
+                          type="button"
+                          onClick={startEditing}
+                          className="mt-1 text-xs font-semibold text-amber-700 underline underline-offset-2 dark:text-amber-400"
+                        >
+                          Ajouter le mois de naissance
+                        </button>
+                      )}
                     </div>
                   </div>
                   <Button variant="ghost" size="sm" onClick={startEditing}>
@@ -561,16 +578,34 @@ export function MemberCorner({ memberId }: MemberCornerProps) {
                       />
                     </div>
                     <div>
-                      <label className="text-sm font-medium text-gray-700 dark:text-neutral-300">Année de naissance</label>
+                      <label htmlFor="editBirthMonth" className="text-sm font-medium text-gray-700 dark:text-neutral-300">Naissance</label>
+                      <select
+                        id="editBirthMonth"
+                        aria-label="Mois de naissance"
+                        value={editBirthMonth}
+                        onChange={(e) => setEditBirthMonth(e.target.value)}
+                        className="mt-1 flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
+                      >
+                        <option value="">Mois</option>
+                        {BIRTH_MONTHS_FR.map((month, i) => (
+                          <option key={month} value={i + 1}>{month}</option>
+                        ))}
+                      </select>
                       <Input
+                        aria-label="Année de naissance"
                         type="number"
                         value={editBirthYear}
                         onChange={(e) => setEditBirthYear(e.target.value)}
                         placeholder="ex: 2015"
                         min={1920}
                         max={new Date().getFullYear()}
-                        className="mt-1"
+                        className="mt-2"
                       />
+                      {isBirthMonthMissing(editBirthYear, editBirthMonth) && (
+                        <p className="mt-1 text-xs text-amber-700 dark:text-amber-400" role="status">
+                          {BIRTH_MONTH_REQUIRED_MESSAGE}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -585,7 +620,7 @@ export function MemberCorner({ memberId }: MemberCornerProps) {
                     <Button variant="ghost" size="sm" onClick={() => setEditing(false)}>
                       Annuler
                     </Button>
-                    <Button size="sm" onClick={saveProfile} disabled={savingProfile}>
+                    <Button size="sm" onClick={saveProfile} disabled={savingProfile || isBirthMonthMissing(editBirthYear, editBirthMonth)}>
                       {savingProfile ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Check className="h-4 w-4 mr-1" />}
                       Enregistrer
                     </Button>

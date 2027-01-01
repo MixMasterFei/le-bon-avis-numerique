@@ -116,6 +116,7 @@ export function formatAgeFromBirthYear(birthYear: number, birthMonth?: number | 
     return `${age} ans`
   }
   const ageMax = currentYear - birthYear
+  if (ageMax <= 0) return "moins d'un an"
   const ageMin = ageMax - 1
   return `${ageMin}–${ageMax} ans`
 }

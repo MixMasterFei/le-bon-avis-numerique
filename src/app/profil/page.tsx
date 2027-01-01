@@ -20,6 +20,7 @@ import { formatAgeFromBirthYear } from "@/lib/utils"
 import { normalizeFamilyName, MAX_FAMILY_NAME_LENGTH } from "@/lib/family-name"
 import { FamilyHero } from "@/components/profile/FamilyHero"
 import { FamilyMemberCard } from "@/components/profile/FamilyMemberCard"
+import { BIRTH_MONTHS_FR, BIRTH_MONTH_REQUIRED_MESSAGE, isBirthMonthMissing } from "@/lib/birth-date"
 import { AccountSettings } from "@/components/profile/AccountSettings"
 import { AvatarPicker, defaultAvatarValue, type AvatarValue } from "@/components/ui/AvatarPicker"
 import { FamilyRecommendationsSection } from "@/components/chez-vous/FamilyRecommendationsSection"
@@ -321,7 +322,7 @@ export default function ProfilPage() {
   }
 
   const handleSaveMember = async () => {
-    if (!memberName.trim()) return
+    if (!memberName.trim() || isBirthMonthMissing(memberBirthYear, memberBirthMonth)) return
     setSavingMember(true)
     try {
       const url = editingMemberId
@@ -569,7 +570,7 @@ export default function ProfilPage() {
             </DialogTitle>
             <DialogDescription>
               {editingMemberId
-                ? "Modifiez le nom, l'avatar ou l'année de naissance"
+                ? "Modifiez le nom, l'avatar ou la date de naissance"
                 : "Ajoutez un membre de votre foyer pour des recommandations personnalisées"}
             </DialogDescription>
           </DialogHeader>
@@ -590,17 +591,19 @@ export default function ProfilPage() {
                 <div className="flex gap-2">
                   <select
                     id="memberBirthMonth"
+                    aria-label="Mois de naissance"
                     value={memberBirthMonth}
                     onChange={(e) => setMemberBirthMonth(e.target.value)}
                     className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   >
                     <option value="">Mois</option>
-                    {["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"].map((m, i) => (
+                    {BIRTH_MONTHS_FR.map((m, i) => (
                       <option key={i + 1} value={i + 1}>{m}</option>
                     ))}
                   </select>
                   <Input
                     id="memberBirthYear"
+                    aria-label="Année de naissance"
                     type="number"
                     min="1920"
                     max={currentYear}
@@ -613,6 +616,11 @@ export default function ProfilPage() {
                 {memberBirthYear && Number(memberBirthYear) >= 1920 && Number(memberBirthYear) <= currentYear && (
                   <p className="text-xs text-gray-400">
                     {formatAgeFromBirthYear(Number(memberBirthYear), memberBirthMonth ? Number(memberBirthMonth) : null)}
+                  </p>
+                )}
+                {isBirthMonthMissing(memberBirthYear, memberBirthMonth) && (
+                  <p className="text-xs text-amber-700 dark:text-amber-400" role="status">
+                    {BIRTH_MONTH_REQUIRED_MESSAGE}
                   </p>
                 )}
               </div>
@@ -633,7 +641,11 @@ export default function ProfilPage() {
             </Button>
             <Button
               onClick={handleSaveMember}
-              disabled={savingMember || !memberName.trim()}
+              disabled={
+                savingMember ||
+                !memberName.trim() ||
+                isBirthMonthMissing(memberBirthYear, memberBirthMonth)
+              }
             >
               {savingMember ? (
                 <Loader2 className="h-4 w-4 animate-spin mr-2" />

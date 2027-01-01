@@ -10,7 +10,7 @@ import { LEGAL_IDENTITY, publisherLabel } from "@/lib/legal-identity"
 // the site (CLAUDE.md naming rule): « assistants d'intelligence artificielle
 // tiers », never a product name.
 
-export const LAST_UPDATE = "17 décembre 2026"
+export const LAST_UPDATE = "1er janvier 2027"
 
 export const metadata = {
   title: "Conditions d'utilisation",
@@ -83,7 +83,7 @@ export default function ConditionsUtilisationPage() {
               confidentialité de votre mot de passe et de ce qui est fait depuis votre compte.
             </li>
             <li>
-              Les profils des membres de la famille (prénom, année de naissance, préférences,
+              Les profils des membres de la famille (prénom, mois et année de naissance, préférences,
               réactions) sont saisis par le parent, qui en garde le contrôle : il peut les modifier
               ou les supprimer à tout moment.
             </li>

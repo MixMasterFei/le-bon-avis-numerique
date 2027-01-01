@@ -36,9 +36,22 @@ describe("getMemberAge", () => {
     expect(getMemberAge(0)).toBeNull()
   })
 
-  it("computes a year-only age when no birth month is given", () => {
-    expect(getMemberAge(2016)).toBe(10)
-    expect(getMemberAge(2016, null)).toBe(10)
+  it("returns the younger possible age when no birth month is given", () => {
+    expect(getMemberAge(2016)).toBe(9)
+    expect(getMemberAge(2016, null)).toBe(9)
+  })
+
+  it("never goes below 0", () => {
+    expect(getMemberAge(2026)).toBe(0)
+    expect(getMemberAge(2026, 12)).toBe(0)
+  })
+
+  it("does not age a child born in 2011 to 16 on 1 January 2027", () => {
+    vi.setSystemTime(new Date("2027-01-01T12:00:00Z"))
+    expect(getMemberAge(2011)).toBe(15)
+    expect(getMemberAge(2011, 5)).toBe(15)
+    expect(getMemberAge(2011, 1)).toBe(16)
+    vi.setSystemTime(new Date("2026-06-16T12:00:00Z"))
   })
 
   it("counts the birthday as reached in the current month", () => {
@@ -57,8 +70,8 @@ describe("getMemberAge", () => {
     expect(getMemberAge(2016, 5)).toBe(10)
   })
 
-  it("ignores out-of-range birth months and falls back to year-only", () => {
-    expect(getMemberAge(2016, 0)).toBe(10)
-    expect(getMemberAge(2016, 13)).toBe(10)
+  it("treats out-of-range birth months as missing", () => {
+    expect(getMemberAge(2016, 0)).toBe(9)
+    expect(getMemberAge(2016, 13)).toBe(9)
   })
 })

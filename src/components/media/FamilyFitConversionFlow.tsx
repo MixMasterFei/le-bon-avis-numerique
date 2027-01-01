@@ -13,23 +13,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { useFamilyFitData } from "@/components/media/FicheDataContext"
+import { BIRTH_MONTHS_FR } from "@/lib/birth-date"
 
 type Variant = "dashboard" | "warm"
-
-const MONTHS = [
-  "Janvier",
-  "Février",
-  "Mars",
-  "Avril",
-  "Mai",
-  "Juin",
-  "Juillet",
-  "Août",
-  "Septembre",
-  "Octobre",
-  "Novembre",
-  "Décembre",
-] as const
 
 const SENSITIVITIES = [
   { key: "sensitivityScary", label: "La peur" },
@@ -136,8 +122,8 @@ export function FamilyFitQuickSetup({
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!name.trim() || !birthYear) {
-      setError("Indiquez un prénom ou surnom et une année de naissance.")
+    if (!name.trim() || !birthYear || !birthMonth) {
+      setError("Indiquez un prénom ou surnom, puis l'année et le mois de naissance.")
       return
     }
 
@@ -150,7 +136,7 @@ export function FamilyFitQuickSetup({
         body: JSON.stringify({
           name: name.trim(),
           birthYear,
-          birthMonth: birthMonth || null,
+          birthMonth,
         }),
       })
       const created = await createResponse.json()
@@ -281,7 +267,7 @@ export function FamilyFitQuickSetup({
               </div>
               <div className="space-y-2">
                 <label htmlFor="quick-family-month" className="text-sm font-semibold">
-                  Mois <span className="font-normal" style={{ color: "var(--color-warm-ink2)" }}>(facultatif)</span>
+                  Mois de naissance
                 </label>
                 <select
                   id="quick-family-month"
@@ -294,8 +280,8 @@ export function FamilyFitQuickSetup({
                     color: "var(--color-warm-ink)",
                   }}
                 >
-                  <option value="">Non précisé</option>
-                  {MONTHS.map((month, index) => (
+                  <option value="">Choisir le mois</option>
+                  {BIRTH_MONTHS_FR.map((month, index) => (
                     <option key={month} value={index + 1}>
                       {month}
                     </option>

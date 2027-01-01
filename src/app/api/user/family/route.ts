@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { sanitizeAvatarInput } from "@/lib/avatar"
 import { MAX_FAMILY_MEMBERS } from "@/lib/family-constants"
+import { BIRTH_MONTH_REQUIRED_MESSAGE, isBirthMonthMissing, parseBirthMonth } from "@/lib/birth-date"
 
 // GET /api/user/family - Get all family members for the current user
 export async function GET() {
@@ -90,6 +91,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Nom requis" }, { status: 400 })
     }
 
+    if (isBirthMonthMissing(birthYear, birthMonth)) {
+      return NextResponse.json({ error: BIRTH_MONTH_REQUIRED_MESSAGE }, { status: 400 })
+    }
+
     // Limit the number of family members per user
     const existingCount = await prisma.familyMember.count({
       where: { userId: session.user.id },
@@ -111,7 +116,7 @@ export async function POST(request: NextRequest) {
           userId: session.user.id,
           name: name.trim(),
           birthYear: birthYear ? parseInt(birthYear) : null,
-          birthMonth: birthMonth ? Math.min(12, Math.max(1, parseInt(birthMonth))) : null,
+          birthMonth: parseBirthMonth(birthMonth),
           avatarEmoji: avatarEmoji || "👧",
           ...(sanitizedAvatar.avatarStyle && { avatarStyle: sanitizedAvatar.avatarStyle }),
           ...(sanitizedAvatar.avatarSeed && { avatarSeed: sanitizedAvatar.avatarSeed }),
