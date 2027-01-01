@@ -4,6 +4,10 @@ import { prisma } from "@/lib/prisma"
 import { getMemberAge } from "@/lib/age-utils"
 import { RECS_THRESHOLDS } from "@/lib/recs-constants"
 import { computeAgeScore } from "@/lib/family-fit-score"
+import { dislikedGenresForHardExclusion, horrorThemeExclusion } from "@/lib/disliked-genres"
+import { resolveEffectivePrefs } from "@/lib/family-prefs"
+import { dislikeMultiplier } from "@/lib/recs-preferences"
+import { buildFamilyRecsFilters } from "./family/filters"
 
 // GET /api/recommendations?familyMemberId=xxx - Get recommendations for a family member
 export async function GET(request: NextRequest) {
@@ -79,6 +83,15 @@ export async function GET(request: NextRequest) {
     // Calculate child's age (precise with birth month if available)
     const childAge = getMemberAge(familyMember.birthYear, familyMember.birthMonth)
 
+    // Dislikes and topics to avoid, account-wide blocked topics included.
+    const familySettings = await prisma.familySettings.findUnique({
+      where: { userId: session.user.id },
+    })
+    const prefs = {
+      dislikedGenres: familyMember.dislikedGenres,
+      avoidTopics: resolveEffectivePrefs(familyMember, familySettings).avoidTopics,
+    }
+
     // Collect data from loved/liked media
     const lovedGenres: Record<string, number> = {}
     const lovedTones: Record<string, number> = {}
@@ -140,6 +153,7 @@ export async function GET(request: NextRequest) {
             type: true,
             posterUrl: true,
             genres: true,
+            topics: true,
             expertAgeRec: true,
             dataQualityScore: true,
           },
@@ -151,6 +165,7 @@ export async function GET(request: NextRequest) {
             type: true,
             posterUrl: true,
             genres: true,
+            topics: true,
             expertAgeRec: true,
             dataQualityScore: true,
           },
@@ -173,7 +188,7 @@ export async function GET(request: NextRequest) {
         const isAgeAppropriate = childAge === null || (hasAgeRating && item.expertAgeRec! <= childAge)
         const isHighQuality = item.dataQualityScore >= RECS_THRESHOLDS.qualityFloor // Only mainstream titles
 
-        if (hasAgeRating && isAgeAppropriate && isHighQuality) {
+        if (hasAgeRating && isAgeAppropriate && isHighQuality && dislikeMultiplier(item, prefs) > 0) {
           similarItems.set(item.id, { ...item, similarityScore: sim.similarityScore })
         }
       }
@@ -206,13 +221,18 @@ export async function GET(request: NextRequest) {
         // leaving age-proximate + young-child matches ~unchanged.
         score:
           (100 + item.similarityScore * 50 + item.dataQualityScore / 10) *
-          computeAgeScore(item.expertAgeRec, childAge, null, item.genres),
+          computeAgeScore(item.expertAgeRec, childAge, null, item.genres) *
+          dislikeMultiplier(item, prefs),
       })
     }
 
     // If we need more recommendations, do genre-based search
     if (recommendations.length < 12) {
       const excludeIds = [...Array.from(allReactedMediaIds), ...recommendations.map(r => r.id)]
+
+      // Excluded in the query so they don't use up the 20 candidates.
+      const { exclusionFilter } = buildFamilyRecsFilters({ youngestAge: null, ...prefs })
+      const horrorTheme = horrorThemeExclusion("GAME", dislikedGenresForHardExclusion(prefs.dislikedGenres))
 
       const genreBasedMedia = await prisma.mediaItem.findMany({
         where: {
@@ -225,6 +245,10 @@ export async function GET(request: NextRequest) {
           // Only recommend French/English content for French audience
           originalLanguage: { in: ["fr", "en"] },
           ...ageFilter,
+          NOT: [
+            ...(exclusionFilter.NOT ?? []),
+            ...(horrorTheme ? [{ type: "GAME" as const, ...horrorTheme }] : []),
+          ],
         },
         select: {
           id: true,
@@ -232,6 +256,7 @@ export async function GET(request: NextRequest) {
           type: true,
           posterUrl: true,
           genres: true,
+          topics: true,
           expertAgeRec: true,
           dataQualityScore: true,
           releaseDate: true,
@@ -250,6 +275,9 @@ export async function GET(request: NextRequest) {
 
       // Score by genre match + quality + tone affinity
       for (const media of genreBasedMedia) {
+        const dislikes = dislikeMultiplier(media, prefs)
+        if (dislikes === 0) continue
+
         let genreScore = 0
         for (const genre of media.genres) {
           if (lovedGenres[genre]) {
@@ -268,7 +296,7 @@ export async function GET(request: NextRequest) {
         // Combine genre match score with quality score + tone bonus, then
         // weight by age proximity (same rationale as the similar-items path).
         const ageProximity = computeAgeScore(media.expertAgeRec, childAge, null, media.genres)
-        const totalScore = (genreScore * 10 + media.dataQualityScore / 2 + toneBonus) * ageProximity
+        const totalScore = (genreScore * 10 + media.dataQualityScore / 2 + toneBonus) * ageProximity * dislikes
 
         recommendations.push({
           id: media.id,
