@@ -19,6 +19,18 @@ AI answer engines, social, newsletter.
   19 Nov 2026 run on. Rank and follow pages from there; compare a changed page across runs
   3–4 weeks apart, never one.
 
+## Open work (2027-01-01) — liens entre versions, titre Lucy Shimmers
+Weekly run of 1 Jan (SEO job ran 31 Dec). Xavier approved proposals 1–3; applied to the live
+database on 1 Jan and checked on the seven fiches:
+- `seoTitle` « Lucy Shimmers and the Prince of Peace — âge dès 8 ans » (53 characters, one over
+  the agent's limit, so the agent leaves it alone). Baseline: 1,584 impressions, 8 clicks, pos 9.2
+  on the main query.
+- `editorial_cluster` edges: Maman, j'ai raté l'avion ! 1990 / 1992 / 2021 (baseline 3,064
+  impressions, 10 clicks) and Le Grinch 1966 / 2000 / 2018 (1,803 impressions, 6 clicks). Seasonal:
+  read them in December 2027.
+- **Waiting**: Avengers: Doomsday official rating (« avengers doomsday age limite france », 1,977
+  impressions, 7 clicks): set it only once a person has read it on the CNC's own page.
+
 ## Open work (2026-12-18) — fiches à l'âge estimé (P1) ; P2 en janvier
 Weekly run of 18 Dec (SEO job ran 17 Dec, ~7 h late). Xavier approved P1 now and P2 after
 the 3–7 Jan read of the 11 Dec description test; P3 (« Vous cherchez Avengers: Doomsday ? »

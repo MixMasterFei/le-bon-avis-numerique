@@ -186,6 +186,7 @@ export async function runSmartFilter(params: RunSmartFilterParams): Promise<RunS
       const { score, concerns } = calculateMemberScore(
         member,
         {
+          type: media.type,
           expertAgeRec: media.expertAgeRec,
           violence: metrics.violence,
           sexNudity: metrics.sexNudity,

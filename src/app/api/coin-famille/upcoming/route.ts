@@ -135,7 +135,7 @@ export async function GET() {
       let bestMember: (typeof profiles)[number] | null = null
       for (const p of profiles) {
         const r = scoreUpcomingForMember(
-          { genres: c.genres, topics: c.topics, expertAgeRec: c.expertAgeRec },
+          { type: c.type, genres: c.genres, topics: c.topics, expertAgeRec: c.expertAgeRec },
           p,
         )
         if (!r.excluded) anyIncluded = true

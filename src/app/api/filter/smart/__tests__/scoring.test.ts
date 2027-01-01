@@ -33,6 +33,7 @@ const baseMember: MemberPreferences = {
 }
 
 const neutralMedia = {
+  type: "MOVIE",
   expertAgeRec: 10,
   violence: 0,
   sexNudity: 0,
