@@ -1,5 +1,5 @@
 import { getMemberAge } from "@/lib/age-utils"
-import { dislikedGenresForHardExclusion } from "@/lib/disliked-genres"
+import { dislikedGenresForHardExclusion, genresWithHorrorTheme, horrorThemeExclusion } from "@/lib/disliked-genres"
 
 // A matched avoid-topic floors the per-member score to this value so any
 // realistic minScore (tonight uses 55, /films smart filter 50+) hides it —
@@ -26,6 +26,7 @@ export interface MemberPreferences {
 }
 
 export interface MediaForScoring {
+  type: string
   expertAgeRec: number | null
   violence: number
   sexNudity: number
@@ -93,9 +94,11 @@ export function buildSmartFilterWhere(input: WhereClauseInput): Record<string, a
       Array.from(new Set(input.members.flatMap((m) => m.dislikedGenres))),
     )
     if (blockedGenres.length > 0) {
+      const horrorTheme = horrorThemeExclusion(input.mediaType, blockedGenres)
       where.NOT = [
         ...(where.NOT || []),
         { genres: { hasSome: blockedGenres } },
+        ...(horrorTheme ? [horrorTheme] : []),
       ]
     }
   }
@@ -249,11 +252,11 @@ export function calculateMemberScore(
   }
 
   const genreBoost = member.favoriteGenres.filter(g => media.genres.includes(g)).length * 5
-  const genrePenalty = member.dislikedGenres.filter(g => media.genres.includes(g)).length * 15
+  const dislikedFound = member.dislikedGenres.filter(g => genresWithHorrorTheme(media).includes(g))
+  const genrePenalty = dislikedFound.length * 15
   score += genreBoost - genrePenalty
 
   if (genrePenalty > 0) {
-    const dislikedFound = member.dislikedGenres.filter(g => media.genres.includes(g))
     concerns.push(`Genre non apprécié: ${dislikedFound.join(", ")}`)
   }
 

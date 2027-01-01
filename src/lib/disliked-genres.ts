@@ -33,6 +33,39 @@ export function dislikedGenresForHardExclusion(dislikedGenres: string[]): string
   return [...new Set(dislikedGenres.filter(isHardBlockDislikedGenre))]
 }
 
+/**
+ * Games carry horror as a THEME (topic), never as a genre: Phasmophobia is
+ * « Puzzle, Tactique, Indé » with the topic « Horreur ». Every check of a
+ * disliked genre therefore reads the genres through this helper.
+ *
+ * Games recommended from 10 or younger are left alone: there the tag only
+ * means a haunted-house look (Luigi's Mansion 3, 7+), the same reading as
+ * age-floor.ts.
+ */
+export const HORROR_THEME_FAMILY_MAX_AGE = 10
+const HORROR_THEMES = ["Horreur", "horreur", "Horror", "horror"]
+
+export function genresWithHorrorTheme(media: {
+  type: string
+  genres: string[]
+  topics?: string[] | null
+  expertAgeRec?: number | null
+}): string[] {
+  if (media.type !== "GAME") return media.genres
+  if (media.expertAgeRec != null && media.expertAgeRec <= HORROR_THEME_FAMILY_MAX_AGE) return media.genres
+  if (!(media.topics ?? []).some((t) => HORROR_THEMES.includes(t))) return media.genres
+  return media.genres.includes("Horreur") ? media.genres : [...media.genres, "Horreur"]
+}
+
+/** SQL twin of `genresWithHorrorTheme`: the NOT entry for a strict query, or null. */
+export function horrorThemeExclusion(mediaType: string, blockedGenres: string[]) {
+  if (mediaType !== "GAME" || !blockedGenres.some((g) => HORROR_THEMES.includes(g))) return null
+  return {
+    topics: { hasSome: HORROR_THEMES },
+    OR: [{ expertAgeRec: null }, { expertAgeRec: { gt: HORROR_THEME_FAMILY_MAX_AGE } }],
+  }
+}
+
 export function isQuizHardAvoidGenre(genre: string): boolean {
   const n = normalizeTag(genre)
   return QUIZ_HARD_AVOID_GENRES.some((g) => normalizeTag(g) === n)

@@ -2,6 +2,7 @@ import type { Prisma } from "@prisma/client"
 import { computeGenreScore, computeInterestsScore } from "@/lib/family-fit-score"
 import { personalizedScore, EMPTY_VECTOR, type MemberVector } from "@/lib/preference-vector"
 import type { SignedAffinity } from "@/lib/reaction-affinity"
+import { genresWithHorrorTheme } from "@/lib/disliked-genres"
 
 /**
  * Taste-only fit scoring for UPCOMING (pre-release) titles.
@@ -15,6 +16,7 @@ import type { SignedAffinity } from "@/lib/reaction-affinity"
  */
 
 export interface UpcomingScorable {
+  type: string
   genres: string[]
   topics?: string[]
   expertAgeRec: number | null
@@ -53,7 +55,7 @@ export function scoreUpcomingForMember(
   member: UpcomingMemberProfile,
   signedAffinity?: SignedAffinity | null,
 ): UpcomingFitResult {
-  const genre = computeGenreScore(item.genres, member.favoriteGenres, member.dislikedGenres)
+  const genre = computeGenreScore(genresWithHorrorTheme(item), member.favoriteGenres, member.dislikedGenres)
   // Hard opt-out: a disliked genre floors the title — same rule the released
   // family-fit uses, so "pas intéressé par X" is respected pre-release too.
   if (genre === 0) return { fit: 0, excluded: true }

@@ -49,6 +49,7 @@ import {
   computeSignedAffinity,
   DISMISSAL_REACTIONS,
 } from "@/lib/reaction-affinity"
+import { genresWithHorrorTheme } from "@/lib/disliked-genres"
 
 // ---------------------------------------------------------------------------
 // Family Fit API
@@ -595,7 +596,7 @@ export async function GET(
           sensitivitySubstances: eff.sensitivitySubstances,
         }
       )
-      const genreScore = computeGenreScore(media.genres, member.favoriteGenres, member.dislikedGenres)
+      const genreScore = computeGenreScore(genresWithHorrorTheme(media), member.favoriteGenres, member.dislikedGenres)
       const avoidScore = computeAvoidScore(media.topics, eff.avoidTopics)
       const toneScore = computeToneScore(
         (metrics.toneTags ?? []) as string[],
@@ -701,7 +702,7 @@ export async function GET(
       const ageVerdict = ageVerdictFromAges(memberAge, media.expertAgeRec)
       const prefReasons: string[] = []
       if (genreScore === 0) {
-        const dislikedHit = member.dislikedGenres.filter((g) => media.genres.includes(g))
+        const dislikedHit = member.dislikedGenres.filter((g) => genresWithHorrorTheme(media).includes(g))
         if (dislikedHit.length > 0) prefReasons.push(`Genre non appr\u00e9ci\u00e9: ${dislikedHit.join(", ")}`)
       }
       if (avoidScore === 0) prefReasons.push("Sujet à éviter")

@@ -46,6 +46,7 @@ import {
   computeSignedAffinity,
   DISMISSAL_REACTIONS,
 } from "@/lib/reaction-affinity"
+import { genresWithHorrorTheme } from "@/lib/disliked-genres"
 
 // ---------------------------------------------------------------------------
 // Batch Family Fit API
@@ -339,7 +340,7 @@ export async function POST(request: NextRequest) {
             { violence: metrics.violence, sexNudity: metrics.sexNudity, language: metrics.language, substanceUse: metrics.substanceUse },
             { sensitivityViolence: eff.sensitivityViolence, sensitivitySexual: eff.sensitivitySexual, sensitivityLanguage: eff.sensitivityLanguage, sensitivitySubstances: eff.sensitivitySubstances }
           )
-          genreScore = computeGenreScore(media.genres, member.favoriteGenres, member.dislikedGenres)
+          genreScore = computeGenreScore(genresWithHorrorTheme(media), member.favoriteGenres, member.dislikedGenres)
           avoidScore = computeAvoidScore(media.topics, eff.avoidTopics)
           const toneScore = computeToneScore(
             (metrics.toneTags ?? []) as string[],
@@ -486,7 +487,7 @@ export async function POST(request: NextRequest) {
             // Identify which gate fired so the overlay can show exactly
             // which dislike/avoid topic was responsible.
             const normalise = (s: string) => s.toLowerCase().trim()
-            const mediaGenresLc = media.genres.map(normalise)
+            const mediaGenresLc = genresWithHorrorTheme(media).map(normalise)
             const mediaTopicsLc = media.topics.map(normalise)
             const dislikedHit = member.dislikedGenres.find((g) => mediaGenresLc.includes(normalise(g)))
             const avoidHit = eff.avoidTopics.find((t) => mediaTopicsLc.includes(normalise(t)))

@@ -13,7 +13,7 @@ const baseMember: UpcomingMemberProfile = {
 describe("scoreUpcomingForMember — hard age gate (upcoming titles have no metrics)", () => {
   it("excludes a mature title for a young minor even on a strong genre match", () => {
     const result = scoreUpcomingForMember(
-      { genres: ["Aventure"], topics: [], expertAgeRec: 16 },
+      { type: "MOVIE", genres: ["Aventure"], topics: [], expertAgeRec: 16 },
       baseMember, // age 6, loves Aventure
     )
     expect(result.excluded).toBe(true)
@@ -22,7 +22,7 @@ describe("scoreUpcomingForMember — hard age gate (upcoming titles have no metr
 
   it("excludes an UNRATED upcoming title for a minor (can't verify safety)", () => {
     const result = scoreUpcomingForMember(
-      { genres: ["Aventure"], topics: [], expertAgeRec: null },
+      { type: "MOVIE", genres: ["Aventure"], topics: [], expertAgeRec: null },
       baseMember,
     )
     expect(result.excluded).toBe(true)
@@ -30,7 +30,7 @@ describe("scoreUpcomingForMember — hard age gate (upcoming titles have no metr
 
   it("includes a title within the member's age + 2 margin", () => {
     const result = scoreUpcomingForMember(
-      { genres: ["Aventure"], topics: [], expertAgeRec: 8 }, // 6 + 2
+      { type: "MOVIE", genres: ["Aventure"], topics: [], expertAgeRec: 8 }, // 6 + 2
       baseMember,
     )
     expect(result.excluded).toBe(false)
@@ -40,7 +40,7 @@ describe("scoreUpcomingForMember — hard age gate (upcoming titles have no metr
   it("still hard-excludes a disliked genre regardless of age", () => {
     const member: UpcomingMemberProfile = { ...baseMember, dislikedGenres: ["Horreur"], age: 15 }
     const result = scoreUpcomingForMember(
-      { genres: ["Horreur"], topics: [], expertAgeRec: 12 },
+      { type: "MOVIE", genres: ["Horreur"], topics: [], expertAgeRec: 12 },
       member,
     )
     expect(result.excluded).toBe(true)
@@ -49,7 +49,7 @@ describe("scoreUpcomingForMember — hard age gate (upcoming titles have no metr
   it("does not apply the upper age gate to an adult member (age >= 18)", () => {
     const adult: UpcomingMemberProfile = { ...baseMember, age: 40 }
     const result = scoreUpcomingForMember(
-      { genres: ["Aventure"], topics: [], expertAgeRec: 16 },
+      { type: "MOVIE", genres: ["Aventure"], topics: [], expertAgeRec: 16 },
       adult,
     )
     expect(result.excluded).toBe(false)
@@ -58,7 +58,7 @@ describe("scoreUpcomingForMember — hard age gate (upcoming titles have no metr
   it("skips the per-member upper gate when the age is unknown (family-level gate handles it)", () => {
     const unknownAge: UpcomingMemberProfile = { ...baseMember, age: null }
     const result = scoreUpcomingForMember(
-      { genres: ["Aventure"], topics: [], expertAgeRec: 16 },
+      { type: "MOVIE", genres: ["Aventure"], topics: [], expertAgeRec: 16 },
       unknownAge,
     )
     expect(result.excluded).toBe(false)
