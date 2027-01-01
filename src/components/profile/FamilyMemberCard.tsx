@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { formatAgeFromBirthYear } from "@/lib/utils"
+import { isBirthMonthMissing } from "@/lib/birth-date"
 import { SafeImage } from "@/components/ui/SafeImage"
 import { toMediaRouteId } from "@/lib/media-route"
 import type { MediaType } from "@/lib/types"
@@ -206,6 +207,16 @@ export function FamilyMemberCard({ member, onEdit, onDelete }: FamilyMemberCardP
               <span className="text-xs" style={{ color: p.ink2 }}>
                 {formatAgeFromBirthYear(member.birthYear, member.birthMonth)}
               </span>
+            )}
+            {isBirthMonthMissing(member.birthYear, member.birthMonth) && (
+              <button
+                type="button"
+                onClick={onEdit}
+                className="mt-1.5 text-xs font-semibold underline underline-offset-2"
+                style={{ color: p.accent }}
+              >
+                Ajouter le mois de naissance
+              </button>
             )}
           </div>
 

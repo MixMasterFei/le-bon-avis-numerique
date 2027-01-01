@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 import { sanitizeAvatarInput } from "@/lib/avatar"
 import { MAX_FAMILY_INTERESTS } from "@/lib/family-constants"
+import { BIRTH_MONTH_REQUIRED_MESSAGE, isBirthMonthMissing, parseBirthMonth } from "@/lib/birth-date"
 
 interface RouteParams {
   params: Promise<{ id: string }>
@@ -74,6 +75,18 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: "Membre non trouvé" }, { status: 404 })
     }
 
+    // Only when the birth date itself is being edited: saving interests or an
+    // avatar on an older profile without a month must keep working.
+    if (
+      (birthYear !== undefined || birthMonth !== undefined) &&
+      isBirthMonthMissing(
+        birthYear !== undefined ? birthYear : existing.birthYear,
+        birthMonth !== undefined ? birthMonth : existing.birthMonth,
+      )
+    ) {
+      return NextResponse.json({ error: BIRTH_MONTH_REQUIRED_MESSAGE }, { status: 400 })
+    }
+
     // Sanitize DiceBear avatar inputs if provided
     const sanitizedAvatar = sanitizeAvatarInput({ avatarStyle, avatarSeed, avatarOptions })
 
@@ -82,7 +95,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       data: {
         ...(name && { name: name.trim() }),
         ...(birthYear !== undefined && { birthYear: birthYear ? parseInt(birthYear) : null }),
-        ...(birthMonth !== undefined && { birthMonth: birthMonth ? Math.min(12, Math.max(1, parseInt(birthMonth))) : null }),
+        ...(birthMonth !== undefined && { birthMonth: parseBirthMonth(birthMonth) }),
         ...(avatarEmoji && { avatarEmoji }),
         ...(sanitizedAvatar.avatarStyle !== null && { avatarStyle: sanitizedAvatar.avatarStyle }),
         ...(sanitizedAvatar.avatarSeed !== null && { avatarSeed: sanitizedAvatar.avatarSeed }),

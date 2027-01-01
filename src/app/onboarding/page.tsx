@@ -12,6 +12,8 @@ import {
 import { MemberAvatar } from "@/components/ui/MemberAvatar"
 import { PreferenceQuiz } from "@/components/profile/PreferenceQuiz"
 import { APERCU_PALETTE } from "@/components/home-v2/apercuTheme"
+import { getMemberAge } from "@/lib/age-utils"
+import { BIRTH_MONTH_REQUIRED_MESSAGE, isBirthMonthMissing, parseBirthMonth } from "@/lib/birth-date"
 
 const SAGE = "#5C8A5C"
 
@@ -102,16 +104,10 @@ function CreateMemberStep({
 
   const currentYear = new Date().getFullYear()
 
-  const parsedMonth = birthMonth ? parseInt(birthMonth) : null
-  const yearDiff = birthYear ? currentYear - parseInt(birthYear) : null
+  // Shown once both are filled in: the year alone can be off by one.
   const age =
-    yearDiff !== null
-      ? parsedMonth &&
-        parsedMonth >= 1 &&
-        parsedMonth <= 12 &&
-        new Date().getMonth() + 1 < parsedMonth
-        ? yearDiff - 1
-        : yearDiff
+    birthYear && !isBirthMonthMissing(birthYear, birthMonth)
+      ? getMemberAge(parseInt(birthYear), parseBirthMonth(birthMonth))
       : null
   const roleHint =
     age === null ? null : age < 13 ? "Enfant" : age < 18 ? "Ado" : "Adulte"
@@ -119,6 +115,10 @@ function CreateMemberStep({
   async function handleCreate() {
     if (!name.trim()) {
       setError("Le prénom est requis")
+      return
+    }
+    if (isBirthMonthMissing(birthYear, birthMonth)) {
+      setError(BIRTH_MONTH_REQUIRED_MESSAGE)
       return
     }
     setError("")
