@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest"
-import { AVOID_TOPIC_WARNINGS, avoidedTopicsIn, avoidTopicScore, warningsForAvoidTopics } from "../avoid-topics"
+import {
+  AVOID_TOPIC_WARNINGS,
+  avoidedTopicsIn,
+  avoidTopicScore,
+  SUGGESTED_AVOID_TOPICS,
+  topicsWithoutEffect,
+} from "../avoid-topics"
 import { QUIZ_AVOID_TOPICS } from "../preference-quiz-config"
 import { VALID_TOPICS } from "../enrichment-analysis"
 import { VALID_SENSITIVE_WARNINGS } from "../sensitive-warnings"
@@ -8,10 +14,18 @@ import { buildFamilyRecsFilters } from "@/app/api/recommendations/family/filters
 const title = (sensitiveWarnings: string[], topics: string[] = []) => ({ topics, sensitiveWarnings })
 
 describe("topics to avoid", () => {
-  it("every quiz choice filters something", () => {
-    const topics = new Set<string>(VALID_TOPICS)
-    const dead = QUIZ_AVOID_TOPICS.filter((t) => !topics.has(t) && warningsForAvoidTopics([t]).length === 0)
-    expect(dead).toEqual([])
+  // Zombies is a topic of 56 titles (2 Jan 2027) without being in the enrichment list.
+  const known = [...VALID_TOPICS.map((t) => t.toLowerCase()), "zombies"]
+
+  it("every quiz choice and every suggestion filters something", () => {
+    expect(topicsWithoutEffect([...QUIZ_AVOID_TOPICS, ...SUGGESTED_AVOID_TOPICS], known)).toEqual([])
+  })
+
+  it("spots the words that filter nothing, whatever the case", () => {
+    expect(topicsWithoutEffect(["Mort d'un parent", " GUERRE ", "mort", "Fantômes"], known)).toEqual([
+      "Mort d'un parent",
+      "Fantômes",
+    ])
   })
 
   it("only points to warnings that exist", () => {
