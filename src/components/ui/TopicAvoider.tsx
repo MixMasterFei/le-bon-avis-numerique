@@ -1,8 +1,9 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { X, Plus } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { SUGGESTED_AVOID_TOPICS, topicsWithoutEffect } from "@/lib/avoid-topics"
 
 interface TopicAvoiderProps {
   label?: string
@@ -13,33 +14,31 @@ interface TopicAvoiderProps {
   className?: string
 }
 
-const DEFAULT_SUGGESTED_TOPICS = [
-  "Guerre",
-  "Mort",
-  "Divorce",
-  "Maladie",
-  "Abandon",
-  "Cruauté animale",
-  "Clowns",
-  "Zombies",
-  "Fantômes",
-  "Araignées",
-  "Violence familiale",
-  "Deuil",
-  "Harcèlement",
-  "Catastrophes",
-]
-
 export function TopicAvoider({
   label = "Thèmes à éviter",
   topics,
   onChange,
-  suggestedTopics = DEFAULT_SUGGESTED_TOPICS,
+  suggestedTopics = SUGGESTED_AVOID_TOPICS,
   placeholder = "Ajouter un thème...",
   className,
 }: TopicAvoiderProps) {
   const [inputValue, setInputValue] = useState("")
   const [showSuggestions, setShowSuggestions] = useState(false)
+  // null until loaded (or if it failed): then no note, never a wrong one.
+  const [catalogueTopics, setCatalogueTopics] = useState<string[] | null>(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch("/api/user/family/topics", { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.topics) && data.topics.length > 0) setCatalogueTopics(data.topics)
+      })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [])
+
+  const withoutEffect = catalogueTopics ? topicsWithoutEffect(topics, catalogueTopics) : []
 
   const handleAddTopic = (topic: string) => {
     const trimmed = topic.trim()
@@ -92,6 +91,14 @@ export function TopicAvoider({
           </span>
         ))}
       </div>
+
+      {withoutEffect.length > 0 && (
+        <p role="status" className="text-xs text-amber-700 dark:text-amber-400">
+          {withoutEffect.length > 1 ? "Ces thèmes ne filtrent rien" : "Ce thème ne filtre rien"} pour
+          l&apos;instant, car aucun titre du catalogue n&apos;y est associé :{" "}
+          {withoutEffect.map((t) => `« ${t} »`).join(", ")}.
+        </p>
+      )}
 
       {/* Input with suggestions */}
       <div className="relative">

@@ -372,7 +372,7 @@ export function MemberPreferencesModal({
             {activeTab === "topics" && (
               <div className="space-y-4">
                 <p className="text-sm text-gray-600">
-                  Ajoutez des themes ou sujets specifiques que {memberName} devrait eviter
+                  Ajoutez des thèmes ou sujets que {memberName} devrait éviter
                 </p>
                 <TopicAvoider
                   topics={preferences.avoidTopics}

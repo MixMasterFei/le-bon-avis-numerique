@@ -13,7 +13,34 @@ export const AVOID_TOPIC_WARNINGS: Record<string, (typeof VALID_SENSITIVE_WARNIN
   drogue: "Consommation de drogues",
   "maladie grave": "Maladie grave ou cancer",
   suicide: "Automutilation ou suicide",
+  mort: "Thèmes de mort ou de deuil",
+  abandon: "Séparation ou abandon",
+  maladie: "Maladie grave ou cancer",
+  catastrophes: "Catastrophe naturelle",
+  "araignées": "Araignées, serpents ou insectes",
+  "violence familiale": "Violence domestique",
+  clowns: "Clowns effrayants",
 }
+
+/**
+ * Suggestions of the « Thèmes à éviter » editor. Like the quiz choices, each one
+ * must filter something (test-enforced). « Cruauté animale » and « Fantômes »
+ * were removed on 2 Jan 2027: no title carries either.
+ */
+export const SUGGESTED_AVOID_TOPICS = [
+  "Guerre",
+  "Mort",
+  "Divorce",
+  "Maladie",
+  "Abandon",
+  "Clowns",
+  "Zombies",
+  "Araignées",
+  "Violence familiale",
+  "Deuil",
+  "Harcèlement",
+  "Catastrophes",
+]
 
 const warningFor = (topic: string) => AVOID_TOPIC_WARNINGS[topic.toLowerCase().trim()]
 
@@ -36,6 +63,12 @@ export function avoidTopicScore(
   avoidTopics: string[],
 ): number {
   return avoidedTopicsIn(media, avoidTopics).length > 0 ? 0 : 1
+}
+
+/** Topics that filter nothing today, given the topics and genres present in the catalogue (lowercase). */
+export function topicsWithoutEffect(avoidTopics: string[], catalogueTopics: string[]): string[] {
+  const known = new Set(catalogueTopics)
+  return avoidTopics.filter((t) => !known.has(t.toLowerCase().trim()) && warningFor(t) === undefined)
 }
 
 /** Warnings to exclude in SQL for these topics. */
