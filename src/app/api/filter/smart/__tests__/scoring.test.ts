@@ -33,6 +33,7 @@ const baseMember: MemberPreferences = {
 }
 
 const neutralMedia = {
+  sensitiveWarnings: [] as string[],
   type: "MOVIE",
   expertAgeRec: 10,
   violence: 0,

@@ -6,7 +6,6 @@ import {
   applyFitGuardrails,
   clampScore,
   computeAgeScore,
-  computeAvoidScore,
   computeGenreScore,
   computeInterestsScore,
   computeMatureContentPenalty,
@@ -22,6 +21,7 @@ import {
 } from "@/lib/family-fit-score"
 import { buildFamilyRecsFilters } from "./filters"
 import { RECS_THRESHOLDS } from "@/lib/recs-constants"
+import { avoidTopicScore } from "@/lib/avoid-topics"
 
 // --- Scoring helpers (aligned with batch-family-fit & single family-fit) ---
 const MIN_MEMBER_FIT_SCORE = RECS_THRESHOLDS.minMemberFit
@@ -383,7 +383,10 @@ export async function GET(request: NextRequest) {
               )
             : 0.5
 
-          const avoidScore = computeAvoidScore(media.topics, prefs.avoidTopics)
+          const avoidScore = avoidTopicScore(
+            { topics: media.topics, sensitiveWarnings: metrics?.sensitiveWarnings },
+            prefs.avoidTopics,
+          )
 
           const toneScore = metrics
             ? computeToneScore(

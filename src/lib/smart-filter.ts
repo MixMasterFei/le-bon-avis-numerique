@@ -197,6 +197,7 @@ export async function runSmartFilter(params: RunSmartFilterParams): Promise<RunS
           genres: media.genres,
           topics: media.topics,
           emotionalThemes: (metrics.emotionalThemes ?? []) as string[],
+          sensitiveWarnings: media.contentMetrics?.sensitiveWarnings ?? [],
         },
         strictMode,
       )

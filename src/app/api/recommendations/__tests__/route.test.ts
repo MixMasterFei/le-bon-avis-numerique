@@ -62,6 +62,7 @@ const CANDIDATES = [
   title("horror-game", { type: "GAME", topics: ["Horreur"] }),
   title("avoided", { topics: ["suicide"] }),
   title("blocked-by-family", { topics: ["Guerre"] }),
+  title("avoided-warning", { contentMetrics: { toneTags: [], sensitiveWarnings: ["Automutilation ou suicide"] } }),
 ]
 
 describe("GET /api/recommendations — dislikes and topics to avoid", () => {
@@ -87,6 +88,6 @@ describe("GET /api/recommendations — dislikes and topics to avoid", () => {
     findMedia.mockResolvedValue(CANDIDATES)
     expect(await recs()).toHaveLength(CANDIDATES.length)
     expect(findMedia.mock.calls[0][0].where.NOT).toEqual([])
-    expect(dislikeMultiplier(title("x"), { dislikedGenres: [], avoidTopics: [] })).toBe(1)
+    expect(dislikeMultiplier({ ...title("x"), sensitiveWarnings: [] }, { dislikedGenres: [], avoidTopics: [] })).toBe(1)
   })
 })

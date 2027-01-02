@@ -9,6 +9,11 @@ import { resolveEffectivePrefs } from "@/lib/family-prefs"
 import { dislikeMultiplier } from "@/lib/recs-preferences"
 import { buildFamilyRecsFilters } from "./family/filters"
 
+const withWarnings = <T extends { contentMetrics: { sensitiveWarnings: string[] } | null }>(media: T) => ({
+  ...media,
+  sensitiveWarnings: media.contentMetrics?.sensitiveWarnings,
+})
+
 // GET /api/recommendations?familyMemberId=xxx - Get recommendations for a family member
 export async function GET(request: NextRequest) {
   try {
@@ -156,6 +161,7 @@ export async function GET(request: NextRequest) {
             topics: true,
             expertAgeRec: true,
             dataQualityScore: true,
+            contentMetrics: { select: { sensitiveWarnings: true } },
           },
         },
         mediaB: {
@@ -168,6 +174,7 @@ export async function GET(request: NextRequest) {
             topics: true,
             expertAgeRec: true,
             dataQualityScore: true,
+            contentMetrics: { select: { sensitiveWarnings: true } },
           },
         },
       },
@@ -188,7 +195,7 @@ export async function GET(request: NextRequest) {
         const isAgeAppropriate = childAge === null || (hasAgeRating && item.expertAgeRec! <= childAge)
         const isHighQuality = item.dataQualityScore >= RECS_THRESHOLDS.qualityFloor // Only mainstream titles
 
-        if (hasAgeRating && isAgeAppropriate && isHighQuality && dislikeMultiplier(item, prefs) > 0) {
+        if (hasAgeRating && isAgeAppropriate && isHighQuality && dislikeMultiplier(withWarnings(item), prefs) > 0) {
           similarItems.set(item.id, { ...item, similarityScore: sim.similarityScore })
         }
       }
@@ -222,7 +229,7 @@ export async function GET(request: NextRequest) {
         score:
           (100 + item.similarityScore * 50 + item.dataQualityScore / 10) *
           computeAgeScore(item.expertAgeRec, childAge, null, item.genres) *
-          dislikeMultiplier(item, prefs),
+          dislikeMultiplier(withWarnings(item), prefs),
       })
     }
 
@@ -263,6 +270,7 @@ export async function GET(request: NextRequest) {
           contentMetrics: {
             select: {
               toneTags: true,
+              sensitiveWarnings: true,
             },
           },
         },
@@ -275,7 +283,7 @@ export async function GET(request: NextRequest) {
 
       // Score by genre match + quality + tone affinity
       for (const media of genreBasedMedia) {
-        const dislikes = dislikeMultiplier(media, prefs)
+        const dislikes = dislikeMultiplier(withWarnings(media), prefs)
         if (dislikes === 0) continue
 
         let genreScore = 0
